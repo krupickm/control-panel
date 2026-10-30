@@ -1,0 +1,26 @@
+# Grafana plugin build output
+/dist/
+/coverage/
+
+# Node / frontend
+/node_modules/
+/.eslintcache
+npm-debug.log*
+yarn-error.log*
+
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Environment / secrets  (commit .env.example, never .env)
+.env
+
+# Claude Code local (per-machine) settings; shared agents/skills stay tracked
+.claude/settings.local.json
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
