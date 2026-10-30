@@ -30,7 +30,12 @@ packaging and deployment into the Grafana container.
 
 ## Status
 - **Phase 1 (freeze conventions): done** (2026-10-30) — see spec "Frozen conventions".
-- Repo initialised, private remote `krupickm/control-panel`.
-- **Next: Phase 2** — dev environment (Compose: Grafana 13.2 + Mosquitto + pinned upstream MQTT
-  data source + fake device). Then Phase 3: `create-plugin` scaffold + read path. Hooks/Makefile
-  arrive with the Phase 3 scaffold.
+- **Phase 2 (dev environment): done** (2026-10-30) — Compose stack (Grafana 13.2.0 + open
+  Mosquitto + upstream MQTT read datasource + sibling write datasource bind-mounted from
+  `../mqtt-publish/dist` + Python fake device). `make dev` / `make smoke` verified green
+  end-to-end (publish via Grafana → device state adopts it). Dev broker is open/anonymous;
+  ACLs deferred to Phase 7 (see spec Phase 2 "Dev decisions"). Python dev-helper tooling via uv.
+- Repo: private remote `krupickm/control-panel`. Phase 2 work is **uncommitted** (untracked).
+- **Next: Phase 3** — `@grafana/create-plugin` scaffold + read path (options schema v1,
+  `useLatestValue`, display-only rendering, status icon). create-plugin brings the TS build and
+  its own package scripts — reconcile with the existing Makefile/`.githooks` then.

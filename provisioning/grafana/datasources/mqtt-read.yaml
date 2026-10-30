@@ -1,0 +1,14 @@
+# Auto-provisions the upstream MQTT data source (read path) for the dev stack.
+# Anonymous connection to the dev broker; no credentials.
+apiVersion: 1
+datasources:
+  - name: MQTT read
+    type: grafana-mqtt-datasource
+    uid: mqtt
+    access: proxy
+    jsonData:
+      uri: tcp://mosquitto:1883
+      clientID: grafana-mqtt-read
+      tlsAuth: false
+      tlsAuthWithCACert: false
+      tlsSkipVerify: false

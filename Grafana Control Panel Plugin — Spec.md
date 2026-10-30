@@ -222,8 +222,12 @@ Eight phases. The read path needs only the upstream data source; the write path 
 
 1. **Freeze the conventions.** Topic-tree rules and layout, data source uids, broker users and their ACLs.
    - Done when: the open questions about the tree are closed and the broker ACLs are written down.
-2. **Development environment.** Compose with Grafana, Mosquitto with ACLs, the pinned upstream MQTT data source, the MQTT Publish data source, and a fake device script that publishes state every 10 s and applies whatever arrives on its request topic.
+2. **Development environment.** Compose with Grafana, Mosquitto, the pinned upstream MQTT data source, the MQTT Publish data source, and a fake device script that publishes state every 10 s and applies whatever arrives on its request topic.
    - Done when: a stock stat panel shows the fake device's value live, and a curl publish through Grafana changes it.
+   - **Dev decisions (2026-10-30):**
+     - **Open broker.** The dev Mosquitto is open/anonymous — no auth, no ACLs, no `grafana-read`/`grafana-write` users. The broker users and ACLs in §Data sources are a *production* concern and land with deployment (Phase 7), not in the dev stack; the least-privilege read/write split is therefore not demonstrated in dev.
+     - **Write data source in dev** is the sibling `mqtt-publish` plugin, bind-mounted read-only from `../mqtt-publish/dist` into the Grafana container (loaded as an allowed unsigned plugin). This makes a **built checkout of `../mqtt-publish` a hard dev prerequisite** (`cd ../mqtt-publish && make build`); `make dev` guards for it.
+     - **Demo topic & filter.** The dev stack uses `demo/reactor1/temp` (+`/set`). The write data source's `topicFilters` is pinned to the demo shape `["demo/+/+/set"]` as a placeholder; it widens to arbitrary-depth `…/set` once `mqtt-publish` relaxes its filter.
 3. **Scaffold and read path.** `create-plugin`, options schema v1, `useLatestValue`, display-only rendering, status icon.
    - Done when: a display-only panel goes Waiting → Live on open and Live → Stale when the fake device stops.
 4. **Write path and the five modes.** Button, switch, slider, text, dropdown; confirmation dialog; pending and "no change observed".

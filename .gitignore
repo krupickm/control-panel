@@ -24,3 +24,9 @@ yarn-error.log*
 .vscode/
 .idea/
 .DS_Store
+
+# Python dev helpers
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

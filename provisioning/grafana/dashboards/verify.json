@@ -1,0 +1,24 @@
+{
+  "uid": "verify",
+  "title": "Verify",
+  "schemaVersion": 39,
+  "version": 1,
+  "time": { "from": "now-5m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "demo/reactor1/temp",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 6 },
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+          "topic": "demo/reactor1/temp"
+        }
+      ]
+    }
+  ]
+}
