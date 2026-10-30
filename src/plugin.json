@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "panel",
+  "name": "Control Panel",
+  "id": "krupicka-control-panel",
+  "info": {
+    "keywords": ["panel"],
+    "description": "Generic MQTT control panel: reads via a query on the MQTT data source, writes via the MQTT Publish data source.",
+    "author": {
+      "name": "Krupicka"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "dependencies": {
+    "grafanaDependency": ">=11.0.0",
+    "plugins": []
+  }
+}

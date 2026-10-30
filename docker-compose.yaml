@@ -1,6 +1,6 @@
 # Local dev stack: Grafana 13.2 + Mosquitto + pinned upstream MQTT data source
-# (read) + the sibling's unsigned write data source + a fake device.
-# `make dev` brings it up. The panel plugin itself is mounted in a later phase.
+# (read) + the sibling's unsigned write data source + this panel plugin + a fake
+# device. `make dev` builds the panel to ./dist and brings the stack up.
 
 services:
   mosquitto:
@@ -17,14 +17,16 @@ services:
     environment:
       # Pinned upstream read data source.
       GF_INSTALL_PLUGINS: "grafana-mqtt-datasource 1.3.8"
-      # Only the locally-built write data source is unsigned.
-      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: krupicka-mqttpublish-datasource
+      # Locally-built unsigned plugins: the sibling write data source + this panel.
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: krupicka-mqttpublish-datasource,krupicka-control-panel
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
       GF_LOG_LEVEL: debug
     volumes:
       # Built write data source from the sibling repo (`make build` there).
       - ../mqtt-publish/dist:/var/lib/grafana/plugins/krupicka-mqttpublish-datasource
+      # This panel plugin, built to ./dist by `make dev` / `make build`.
+      - ./dist:/var/lib/grafana/plugins/krupicka-control-panel:ro
       - ./provisioning/grafana:/etc/grafana/provisioning
     depends_on:
       - mosquitto

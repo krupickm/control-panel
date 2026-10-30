@@ -35,7 +35,16 @@ packaging and deployment into the Grafana container.
   `../mqtt-publish/dist` + Python fake device). `make dev` / `make smoke` verified green
   end-to-end (publish via Grafana → device state adopts it). Dev broker is open/anonymous;
   ACLs deferred to Phase 7 (see spec Phase 2 "Dev decisions"). Python dev-helper tooling via uv.
-- Repo: private remote `krupickm/control-panel`. Phase 2 work is **uncommitted** (untracked).
-- **Next: Phase 3** — `@grafana/create-plugin` scaffold + read path (options schema v1,
-  `useLatestValue`, display-only rendering, status icon). create-plugin brings the TS build and
-  its own package scripts — reconcile with the existing Makefile/`.githooks` then.
+- **Phase 3 (scaffold + read path): done** (2026-10-30) — `@grafana/create-plugin@7.17.0` panel
+  scaffold merged in (build system `.config/`, config, `src/`) without clobbering the Phase 2
+  compose/Makefile/`.githooks`. Options schema v1 (`types.ts`), pure `latestValue` + `useLatestValue`
+  hook with a 1 s re-render tick (so Live→Stale fires with no new data), display-only `ControlPanel`
+  and status icon (Waiting/Live/Stale/Error). `grafanaDependency` kept at `>=11.0.0`. `make dev`
+  builds the panel to `./dist` and mounts it as an allowed unsigned plugin; `make test` now gates
+  Jest + eslint + pytest + ruff. Verified live: panel loads in Grafana 13.2.0, read value renders
+  correctly. Gates green (Jest 8/8, pytest 5/5, lint/typecheck clean).
+- Repo: private remote `krupickm/control-panel`. Phases 1–3 committed on `main`.
+- **Next: Phase 4** — write path + the five control modes (button/switch/slider/text/dropdown),
+  confirmation dialog, `pending`/"no change observed". Resolve two deferred ambiguities first:
+  error-vs-stale icon precedence, and whether a mistyped `valueField` should surface an error
+  rather than Waiting.
