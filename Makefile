@@ -27,7 +27,9 @@ dev:
 		exit 1; \
 	fi
 	$(MAKE) build
-	$(COMPOSE) up -d --build
+	# --force-recreate so Grafana always re-reads provisioning (the Control Panel Demo
+	# dashboard + datasources). Without it, a reused container keeps stale provisioning.
+	$(COMPOSE) up -d --build --force-recreate
 
 dev-down:
 	$(COMPOSE) down -v

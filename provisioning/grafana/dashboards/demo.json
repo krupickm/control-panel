@@ -1,0 +1,177 @@
+{
+  "uid": "control-demo",
+  "title": "Control Panel Demo",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "time": { "from": "now-5m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 3 },
+      "options": {
+        "mode": "markdown",
+        "content": "## krupicka-control-panel — live demo\nEach panel below is one `krupicka-control-panel` control, reading a `demo/reactor1/*` state topic on the **MQTT read** data source and writing `.../set` through **MQTT write**. Acting on a control publishes; the fake device adopts the value and heartbeats it back, so the control goes **Pending → Live**. The five modes and their options are exercised across the panels (slider range/unit, switch on/off values, dropdown list, numeric text, a confirm dialog, and a pure command button with no query)."
+      }
+    },
+
+    {
+      "id": 2,
+      "type": "krupicka-control-panel",
+      "title": "Slider — reactor temperature",
+      "gridPos": { "x": 0, "y": 3, "w": 12, "h": 5 },
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/temp" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "slider",
+        "label": "Reactor temperature",
+        "valueField": "",
+        "unit": "°C",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/temp/set",
+        "confirm": false,
+        "button": { "payload": "" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [] }
+      }
+    },
+
+    {
+      "id": 3,
+      "type": "krupicka-control-panel",
+      "title": "Switch — coolant pump",
+      "gridPos": { "x": 12, "y": 3, "w": 12, "h": 5 },
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/pump" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "switch",
+        "label": "Coolant pump",
+        "valueField": "",
+        "unit": "",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/pump/set",
+        "confirm": false,
+        "button": { "payload": "" },
+        "switch": { "onValue": "ON", "offValue": "OFF" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [] }
+      }
+    },
+
+    {
+      "id": 4,
+      "type": "krupicka-control-panel",
+      "title": "Dropdown — fan speed",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 5 },
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/fan" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "dropdown",
+        "label": "Fan speed",
+        "valueField": "",
+        "unit": "",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/fan/set",
+        "confirm": false,
+        "button": { "payload": "" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [
+          { "label": "Low", "value": "low" },
+          { "label": "Medium", "value": "medium" },
+          { "label": "High", "value": "high" }
+        ] }
+      }
+    },
+
+    {
+      "id": 5,
+      "type": "krupicka-control-panel",
+      "title": "Text (numeric) — temperature setpoint",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 5 },
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/setpoint" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "text",
+        "label": "Temperature setpoint",
+        "valueField": "",
+        "unit": "°C",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/setpoint/set",
+        "confirm": false,
+        "button": { "payload": "" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": true },
+        "dropdown": { "options": [] }
+      }
+    },
+
+    {
+      "id": 6,
+      "type": "krupicka-control-panel",
+      "title": "Button (query-backed, confirm) — operating mode",
+      "gridPos": { "x": 0, "y": 13, "w": 12, "h": 5 },
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/mode" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "button",
+        "label": "Start reactor",
+        "valueField": "",
+        "unit": "",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/mode/set",
+        "confirm": true,
+        "button": { "payload": "RUN" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [] }
+      }
+    },
+
+    {
+      "id": 7,
+      "type": "krupicka-control-panel",
+      "title": "Button (pure command, no query) — ping controller",
+      "gridPos": { "x": 12, "y": 13, "w": 12, "h": 5 },
+      "targets": [],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "button",
+        "label": "Ping controller",
+        "valueField": "",
+        "unit": "",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/ping/set",
+        "confirm": false,
+        "button": { "payload": "PING" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [] }
+      }
+    }
+  ]
+}

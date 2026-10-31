@@ -1,5 +1,11 @@
 import pytest
-from fake_device import format_state, parse_set_payload
+from fake_device import (
+    Point,
+    format_state,
+    parse_points,
+    parse_set_payload,
+    state_topic_for_set,
+)
 
 
 @pytest.mark.parametrize(
@@ -15,3 +21,39 @@ def test_applied_set_payload_reaches_next_publish():
     assert format_state(state) == b"20"
     state = parse_set_payload(b"80")
     assert format_state(state) == b"80"
+
+
+@pytest.mark.parametrize(
+    ("topic", "expected"),
+    [
+        ("demo/reactor1/temp/set", "demo/reactor1/temp"),
+        ("demo/reactor1/temp", "demo/reactor1/temp"),
+        ("a/set/b", "a/set/b"),
+        ("a/b/set", "a/b"),
+        ("a/set/set", "a/set"),
+    ],
+)
+def test_state_topic_for_set(topic, expected):
+    assert state_topic_for_set(topic) == expected
+
+
+FALLBACK = {"fallback_state": "s", "fallback_set": "s/custom", "fallback_initial": "1"}
+
+
+def test_parse_points_two_points():
+    env = '[{"state": "demo/r/temp", "initial": "20"}, {"state": "demo/r/pump", "initial": "OFF"}]'
+    assert parse_points(env, **FALLBACK) == [
+        Point("demo/r/temp", "demo/r/temp/set", "20"),
+        Point("demo/r/pump", "demo/r/pump/set", "OFF"),
+    ]
+
+
+@pytest.mark.parametrize("env", [None, "", "[]"])
+def test_parse_points_falls_back_to_single_point(env):
+    assert parse_points(env, **FALLBACK) == [Point("s", "s/custom", "1")]
+
+
+@pytest.mark.parametrize("env", ["{not json", '[{"initial": "1"}]', '{"state": "x"}', "[1]"])
+def test_parse_points_rejects_malformed(env):
+    with pytest.raises(ValueError):
+        parse_points(env, **FALLBACK)

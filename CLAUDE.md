@@ -22,7 +22,10 @@ packaging and deployment into the Grafana container.
 ## Conventions
 - Global prefs + toolkit skills apply (`dev-environment`, `cerit-k8s` if/when deployed).
 - Language: **TypeScript**, scaffolded by `@grafana/create-plugin` (type: panel) at Phase 3.
-- Plugin id: `krupicka-control-panel`. `grafanaDependency: ">=11.0.0"` (IPC target 13.2.0).
+- Plugin id: `krupicka-control-panel`. `grafanaDependency: ">=11.5.0"` (raised from `>=11.0.0`
+  in Phase 4: the `dropdown` mode uses `@grafana/ui` `Combobox`, which landed in Grafana 11.5.0).
+  Standing rule: when the plugin needs a component only available in a later release, raise the floor
+  to match. IPC's own target is 13.2.0.
 - Code/identifiers English. User-facing UI strings **English** too (generic plugin meant to be
   usable by others — deviates from the usual Czech default).
 - Match `../mqtt-publish`: GitHub remote under `krupickm`, `.githooks/` enabled via `make hooks`,
@@ -43,8 +46,35 @@ packaging and deployment into the Grafana container.
   builds the panel to `./dist` and mounts it as an allowed unsigned plugin; `make test` now gates
   Jest + eslint + pytest + ruff. Verified live: panel loads in Grafana 13.2.0, read value renders
   correctly. Gates green (Jest 8/8, pytest 5/5, lint/typecheck clean).
-- Repo: private remote `krupickm/control-panel`. Phases 1–3 committed on `main`.
-- **Next: Phase 4** — write path + the five control modes (button/switch/slider/text/dropdown),
-  confirmation dialog, `pending`/"no change observed". Resolve two deferred ambiguities first:
-  error-vs-stale icon precedence, and whether a mistyped `valueField` should surface an error
-  rather than Waiting.
+- **Phase 4 (write path + five modes): done** (2026-10-30) — `publish.ts` (`topicToPath` +
+  `publish()` POSTing to the MQTT Publish data source resource API, 10 s rxjs timeout, 202→receipt
+  else surfaced `error` code/message, no auto-retry). All five modes (button/switch/slider/text/
+  dropdown) as stock-`@grafana/ui` components under a uniform `ModeControlProps` contract, each
+  POSTing exactly the spec's Behaviour-table body. `ConfirmModal` with fixed wording
+  *Send `<payload>` to `<label>`?* + topic underneath (only when `confirm`). Write-state machine
+  inline in `ControlPanel`: in-flight disables, 202→Pending until the read value changes, unchanged
+  after `staleAfterS`→"no change observed" (hint). Options fully registered in `module.ts` with
+  `showIf` per mode; `dropdown.options` edited via a custom `key,name` textarea editor. Status icon
+  precedence: Error (query/POST) → Pending → Display-only → read freshness; icon+tooltip only.
+  **Two ambiguities resolved:** Error is non-writable like Waiting/Stale (write-enable = `writeTopic`
+  set, not in-flight, and value `live` — command buttons with no query skip the freshness gate); a
+  mistyped `valueField` surfaces an Error only when frames carry non-time fields but none matches
+  (default `''` never errors, no-frames→Waiting). Gate green: jest 49/49, typecheck/eslint/pytest/
+  ruff clean; production `npm run build` bundles. **Not yet verified live in `make dev`** — status
+  iconography + dropdown-editor ergonomics are provisional, flagged for a visual review.
+- **Phase 4.5 (live demo dashboard): done** (2026-10-31) — a provisioned `Control Panel Demo`
+  dashboard (`provisioning/grafana/dashboards/demo.json`, folder *Dev*, uid `control-demo`) with one
+  panel per mode exercising the options: slider (temp, range 0–100 °C), switch (pump, ON/OFF),
+  dropdown (fan, low/med/high), numeric text (setpoint, °C), button+confirm (mode→`RUN`), and a pure
+  command button with no query (ping). Backed by a multi-point fake device: `scripts/fake_device.py`
+  now parses a `POINTS` JSON env (`[{"state","initial"}]`, set topic = `<state>/set`), heartbeating
+  each point retained and adopting each `/set`; single-topic env still works (so `make smoke` passes).
+  `docker-compose.yaml` sets the six demo points. Verified live: `make dev` up, all six points
+  heartbeat, and every point round-trips through Grafana's `mqtt-write` resource API (202 → device
+  adopts → state reflects). All `demo/reactor1/<point>/set` topics fit the pinned `demo/+/+/set`
+  write filter. `make dev` uses `--force-recreate` so Grafana always re-reads provisioning and the
+  demo dashboard appears on every bring-up (no manual `docker compose restart grafana` needed).
+- Repo: private remote `krupickm/control-panel`. Phases 1–3 committed on `main`; Phase 4 + 4.5
+  implemented, **not yet committed**.
+- **Next: Phase 5** — `replaceVariables` on label/writeTopic/payloads/range, and the
+  `setMigrationHandler` v1 no-op (`migrations.ts`).

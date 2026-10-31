@@ -36,9 +36,19 @@ services:
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: "1883"
+      # Single-topic fallback (used when POINTS is empty; keeps `make smoke` working).
       STATE_TOPIC: ${STATE_TOPIC:-demo/reactor1/temp}
       SET_TOPIC: ${SET_TOPIC:-demo/reactor1/temp/set}
       PUBLISH_INTERVAL_S: ${PUBLISH_INTERVAL_S:-10}
       INITIAL_VALUE: ${INITIAL_VALUE:-20}
+      # Multi-point device backing the Control Panel Demo dashboard. Each point
+      # heartbeats its state topic (retained) and adopts <state>/set.
+      POINTS: >-
+        [{"state":"demo/reactor1/temp","initial":"20"},
+         {"state":"demo/reactor1/pump","initial":"OFF"},
+         {"state":"demo/reactor1/fan","initial":"low"},
+         {"state":"demo/reactor1/setpoint","initial":"50"},
+         {"state":"demo/reactor1/mode","initial":"IDLE"},
+         {"state":"demo/reactor1/ping","initial":"none"}]
     depends_on:
       - mosquitto
