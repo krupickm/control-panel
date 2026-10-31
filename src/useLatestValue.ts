@@ -7,7 +7,7 @@ export function latestValue(
   valueField: string,
   staleAfterS: number,
   now: number
-): { value: unknown; time: number | null; status: Status } {
+): { value: unknown; time: number | null; status: Status; error?: string } {
   const frame = data.series[data.series.length - 1];
   const field =
     valueField !== ''
@@ -15,6 +15,11 @@ export function latestValue(
       : frame?.fields.find((f) => f.type !== FieldType.time);
   const timeField = frame?.fields.find((f) => f.type === FieldType.time);
   const hasError = data.state === LoadingState.Error || !!data.errors?.length;
+
+  const hasDataField = !!frame?.fields.some((f) => f.type !== FieldType.time);
+  if (!field && valueField !== '' && hasDataField && !hasError) {
+    return { value: undefined, time: null, status: 'error', error: `field '${valueField}' not found` };
+  }
 
   if (!field || field.values.length === 0) {
     return { value: undefined, time: null, status: hasError ? 'error' : 'waiting' };

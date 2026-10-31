@@ -37,6 +37,11 @@ export const getStyles = (theme: GrafanaTheme2) => ({
     flex: 1,
     minWidth: 0,
   }),
+  textRow: css({
+    display: 'flex',
+    gap: theme.spacing(1),
+    alignItems: 'center',
+  }),
   icon: css({
     marginLeft: 'auto',
     display: 'flex',
@@ -44,5 +49,6 @@ export const getStyles = (theme: GrafanaTheme2) => ({
   live: css({ color: theme.colors.success.text }),
   stale: css({ color: theme.colors.warning.text }),
   error: css({ color: theme.colors.error.text }),
+  pendingIcon: css({ color: theme.colors.info.text }),
   waitingIcon: css({ color: theme.colors.secondary.text }),
 });

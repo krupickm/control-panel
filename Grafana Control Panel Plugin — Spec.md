@@ -140,6 +140,7 @@ The dropdown's options are a hardcoded list in the panel options for now. It alw
 1. The panel's query on the MQTT data source streams frames through Grafana Live; Grafana re-renders the panel on each message.
 2. The value is the last entry of `valueField` (or the first non-time field) in the newest frame; its time is the matching entry of the time field, which upstream sets on arrival at Grafana.
 3. No value since the panel opened: show "waiting for first value"; controls stay disabled.
+   - **Mistyped `valueField` (Phase 4 decision).** The field-not-found error fires only when `valueField` is set *and* the newest frame carries at least one non-time field but none matches the name — then the status is Error (`field '<name>' not found`). With no frames yet, or no non-time field at all, the panel stays Waiting. The default `''` (first non-time field) never raises this error. Rationale: MQTT has no schema, so we only cry "typo" once the stream is actually delivering fields and the named one is absent — never before first data.
 4. Value older than `staleAfterS`: show it as stale and disable writing until a fresh message arrives. Commands are never sent on stale state.
 5. Query error: keep the last value, mark it stale, show the error.
 
@@ -149,15 +150,15 @@ The dropdown's options are a hardcoded list in the panel options for now. It alw
 2. POST through `getBackendSrv().fetch` to the publish endpoint of `writeDatasourceUid`, with `Content-Type: text/plain; charset=utf-8`, an `X-Request-Id` UUID and `showErrorAlert: false`. Client timeout 10 s.
 3. While the request is in flight the control is disabled.
 4. `202`: show "pending" until the read value changes. If it has not changed after `staleAfterS`, show "no change observed". This is a hint, not an error.
-5. Any error: show the `error` code and message from the response inline. The plugin never retries a POST on its own.
+5. Any error: show the `error` code and message from the response inline. The plugin never retries a POST on its own. A failed POST does not by itself lock the control — the user may act again (a manual retry, still fresh); only Waiting, Stale, a query Error, or an in-flight request disable it. "Error (query or POST) is non-writable" refers to the query-error read state, not a past POST failure held open.
 
 ## Unified look
 
 The options editor has no colour, size, font or style options at all, so the look lives only in plugin code and every copy follows a plugin update.
 
-- **Components:** only stock `@grafana/ui` (`Button`, `Switch`, `Slider`, `Input`, `Combobox`, `ConfirmModal`, `Icon`), styled with `useStyles2` and theme tokens. Light and dark themes come for free.
+- **Components:** only stock `@grafana/ui` (`Button`, `Switch`, `Slider`, `Input`, `Combobox`, `ConfirmModal`, `Icon`, `Tooltip` for the status hover, and `TextArea` in the dropdown-options editor), styled with `useStyles2` and theme tokens. Light and dark themes come for free.
 - **Layout:** one row, left to right: label · current value with unit · control · status icon. The control scales with panel width; below a minimum width the value and control stack.
-- **Status icon:** one fixed set of states, the same in every mode.
+- **Status icon:** one fixed set of states, the same in every mode. It is **icon + hover tooltip only, no text badge** beside the control, so a dashboard with tens of these stays legible (Phase 4 decision). Displayed status is computed by precedence: Error (query or POST) overrides all, then Pending, then the read freshness Stale / Live / Waiting; "Display only" (no `writeTopic`) still shows read freshness with the hint in the tooltip, and a pure command button (no query) shows a neutral command icon. The write path is gated as non-writable while Waiting, Stale, Error, or a request is in flight.
 
 | State | Meaning |
 | --- | --- |
@@ -177,7 +178,7 @@ Scaffold with Grafana's `create-plugin` (type: panel), keep the code in the IPC 
 
 ### Scaffold and dev loop
 
-Following Grafana's [panel plugin tutorial](https://grafana.com/developers/plugin-tools/tutorials/build-a-panel-plugin): `npx @grafana/create-plugin@latest` → choose *panel* → `npm install` → `npm run dev` (watch build) → `docker compose up` (dev Grafana on port 3000 with the plugin mounted). The tutorial requires Grafana 10 or later and an LTS Node.js. Plugin id (frozen): `krupicka-control-panel` (org `krupicka`, convention `<org>-<name>-panel`), and `plugin.json` sets `grafanaDependency: ">=11.0.0"` (IPC's own target is 13.2.0).
+Following Grafana's [panel plugin tutorial](https://grafana.com/developers/plugin-tools/tutorials/build-a-panel-plugin): `npx @grafana/create-plugin@latest` → choose *panel* → `npm install` → `npm run dev` (watch build) → `docker compose up` (dev Grafana on port 3000 with the plugin mounted). The tutorial requires Grafana 10 or later and an LTS Node.js. Plugin id (frozen): `krupicka-control-panel` (org `krupicka`, convention `<org>-<name>-panel`), and `plugin.json` sets `grafanaDependency: ">=11.5.0"` (raised from `>=11.0.0` in Phase 4 for `Combobox`; IPC's own target is 13.2.0).
 
 ### Source layout
 
@@ -246,7 +247,7 @@ Eight phases. The read path needs only the upstream data source; the write path 
 - [x] **Topic tree layout.** Arbitrary depth; the panel is agnostic. IPC deployment convention: `{site}/{device}/{point}[/…]` for state and the same path plus a trailing `/set` for requests. Enforcement (if any) is in the data sources / broker, not the panel. The MQTT Publish data source's write filter will be relaxed from `+/+/+/set` to arbitrary-depth `…/set` (tracked in that project).
 - [x] **State topics are retained.** Devices publish state with the retain flag, so a panel opened between heartbeats shows the last value instead of Waiting. This is a device/deployment convention; the panel neither sets nor requires it, it only benefits. Command topics are never retained — the write data source keeps `retain: false`.
 - [x] **Broker.** `eclipse-mosquitto:2.0`, as in the MQTT Publish dev stack. Its browser-facing websocket listener, used only by the old AngularJS mqtt-panel, is closed after migration — the new read path uses Grafana Live (server-side), not a browser socket.
-- [x] **Grafana versions.** Current stack: old 8/9 (Angular-pinned). `plugin.json` sets `grafanaDependency: ">=11.0.0"` so the plugin is usable by others on any supported Grafana (upstream MQTT also needs 11+). IPC's own target is 13.2.0. Build/test must confirm every `@grafana/ui` component used (notably `Combobox`) exists at 11; if one raises the floor, raise `grafanaDependency` to match and note why.
+- [x] **Grafana versions.** Current stack: old 8/9 (Angular-pinned). `plugin.json` sets `grafanaDependency: ">=11.5.0"` so the plugin is usable by others on any supported Grafana (upstream MQTT also needs 11+). IPC's own target is 13.2.0. Build/test must confirm every `@grafana/ui` component used exists at the floor; if one raises the floor, raise `grafanaDependency` to match and note why. **Raised to `>=11.5.0` in Phase 4** because the `dropdown` mode uses `@grafana/ui` `Combobox`, introduced in Grafana 11.5.0 ([migration guide](https://grafana.com/developers/plugin-tools/migration-guides/update-from-grafana-versions/migrate-11_6_x-to-12_0_x)). Standing rule: when the plugin needs a component that is only available from a later release, raise the floor to match.
 - [x] **Payload formats.** Mostly bare values (`80`, `true`, `ON`). `valueField` default stays `''` = first non-time field; JSON payloads are the per-panel exception, handled by naming a field.
 - [x] **Plugin id and name.** `krupicka-control-panel` (org `krupicka`, matching `krupicka-mqttpublish-datasource`; convention `<org>-<name>-panel`).
 

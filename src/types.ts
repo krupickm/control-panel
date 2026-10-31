@@ -14,4 +14,11 @@ export interface ControlOptions {
   dropdown: { options: Array<{ label: string; value: string }> };
 }
 
-export type Status = 'waiting' | 'live' | 'stale' | 'error';
+export type Status = 'waiting' | 'live' | 'stale' | 'error' | 'pending' | 'display-only';
+
+export interface ModeControlProps {
+  options: ControlOptions;
+  value: unknown; // latest read-back value; undefined if none
+  disabled: boolean; // true when the write path is gated
+  onSend: (payload: string) => void; // request a write of this exact payload string
+}

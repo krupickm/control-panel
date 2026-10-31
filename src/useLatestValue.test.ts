@@ -52,4 +52,19 @@ describe('latestValue', () => {
     expect(r.status).toBe('error');
     expect(r.value).toBe(9);
   });
+
+  it('errors when a named valueField is missing from the newest frame', () => {
+    const r = latestValue(pd([frame([now], [1], 'humidity')]), 'temp', 30, now);
+    expect(r.status).toBe('error');
+    expect(r.error).toContain('temp');
+  });
+
+  it('is waiting for a named valueField with no frames', () => {
+    expect(latestValue(pd([]), 'temp', 30, now).status).toBe('waiting');
+  });
+
+  it('is waiting, not error, when the frame has only a time field and no valueField', () => {
+    const f = toDataFrame({ fields: [{ name: 'time', type: FieldType.time, values: [now] }] });
+    expect(latestValue(pd([f]), '', 30, now).status).toBe('waiting');
+  });
 });
