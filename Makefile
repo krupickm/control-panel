@@ -1,9 +1,10 @@
 # Dev entrypoint. Run `make <target>`.
 
 COMPOSE := docker compose
+E2E_COMPOSE := docker compose -f docker-compose.e2e.yaml
 SIBLING_DIST := ../mqtt-publish/dist
 
-.PHONY: help dev dev-down logs build watch test smoke
+.PHONY: help dev dev-down logs build watch test smoke e2e e2e-up e2e-down
 
 help:
 	@echo "make dev        - build panel + Grafana (:3000) + Mosquitto + fake device (needs ../mqtt-publish built)"
@@ -13,6 +14,9 @@ help:
 	@echo "make logs       - follow the stack logs"
 	@echo "make smoke      - end-to-end check of the running stack"
 	@echo "make test       - frontend unit tests + lint, then Python tests + ruff"
+	@echo "make e2e-up     - build panel + bring up the lean e2e Grafana (:3000), wait for health"
+	@echo "make e2e        - run Playwright e2e against an already-up Grafana (needs e2e-up)"
+	@echo "make e2e-down   - tear the e2e stack down"
 
 build:
 	@[ -d node_modules ] || npm ci
@@ -42,3 +46,24 @@ test:
 
 smoke:
 	bash scripts/smoke.sh
+
+# e2e needs no broker/device/sibling: the Playwright specs mock the query data and
+# the write resource API. e2e-up builds the panel and brings up a lean Grafana only.
+e2e-up:
+	$(MAKE) build
+	$(E2E_COMPOSE) up -d --force-recreate
+	@echo "Waiting for Grafana health on :$${GRAFANA_PORT:-3000} ..."
+	@for i in $$(seq 1 60); do \
+		if curl -sf http://localhost:$${GRAFANA_PORT:-3000}/api/health >/dev/null 2>&1; then \
+			echo "Grafana is up."; exit 0; \
+		fi; \
+		sleep 2; \
+	done; \
+	echo "ERROR: Grafana did not become healthy in time" >&2; \
+	$(E2E_COMPOSE) logs grafana >&2; exit 1
+
+e2e:
+	npm run e2e
+
+e2e-down:
+	$(E2E_COMPOSE) down -v

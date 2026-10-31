@@ -86,6 +86,22 @@ packaging and deployment into the Grafana container.
   spec §5 "done when":** variable support is unit-proven with a mocked `replaceVariables`, not via
   a live `$reactor` two-reactor demo dashboard (Martin script-generates dashboards, doesn't use
   Grafana templating) — the live demo + `reactor2` points are not built. Recorded in spec §5.
-- Repo: private remote `krupickm/control-panel`. Phases 1–4.5 committed on `main`; Phase 5
+- **Phase 6 (tests + CI): done** (2026-10-31) — Playwright e2e + GitHub Actions. §6's three unit
+  concerns were already covered (jest 55/55); Phase 6 adds the **e2e layer** and the **CI pipeline**.
+  Two thin `@grafana/plugin-e2e` specs in `tests/e2e/` (`read.spec.ts`: mocked query → read value
+  renders + `status-live`; `write.spec.ts`: switch toggle → POST to
+  `/api/datasources/uid/<uid>/resources/publish/<topic>` with body `ON`, 202 → `status-pending`).
+  **e2e mocks the backends** (your decision): runs against a lean `docker-compose.e2e.yaml` (Grafana
+  + this panel only — no broker, fake device, or sibling datasource), mocking `/api/ds/query` and the
+  publish resource call at the browser level — no Go build, no private-repo token, CI self-contained.
+  `playwright.config.ts` `testDir`→`tests/e2e` (keeps Playwright off the Python `tests/` dir);
+  `make e2e-up`/`make e2e`/`make e2e-down`; e2e stays **out** of `make test`/pre-push (Docker). New
+  `.github/workflows/ci.yml`: unit+build job (typecheck→lint→jest→build + uv pytest/ruff) then a
+  dependent mocked-backend e2e job. **No signing/release** (Phase 7). Spec §6 "Gitea"→"GitHub
+  Actions" fixed. Gate green: jest 55/55, pytest 18/18, typecheck/eslint/ruff clean; `npm run e2e`
+  3/3 against a live lean Grafana. **CI not yet verified green on a pushed commit** (first push will
+  confirm the `actions/*@v7`/`@v8` + `astral-sh/setup-uv@v5` pins resolve on the runner).
+- Repo: private remote `krupickm/control-panel`. Phases 1–5 committed on `main`; Phase 6
   implemented this session, **not yet committed**.
-- **Next: Phase 6** — Playwright e2e against the dev environment + CI green on every push.
+- **Next: Phase 7** — packaging/deploy: signing (`npm run sign`, `GRAFANA_ACCESS_POLICY_TOKEN`),
+  `release.yml`, production provisioning, Harbor/k8s, `make dash-push`.

@@ -1,0 +1,18 @@
+# Lean e2e stack: just Grafana with this panel plugin mounted. No broker, no
+# fake device, no sibling write datasource — the Playwright specs mock the query
+# data and the write resource API at the browser level, so none of that is needed.
+# Used by `make e2e` and CI. The full `make dev` circus stays for manual dev.
+
+services:
+  grafana:
+    image: grafana/grafana:13.2.0
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: krupicka-control-panel
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_LOG_LEVEL: warn
+    volumes:
+      # This panel plugin, built to ./dist by `make build`.
+      - ./dist:/var/lib/grafana/plugins/krupicka-control-panel:ro

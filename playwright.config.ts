@@ -12,6 +12,8 @@ import baseConfig from './.config/playwright.config';
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig<PluginOptions>(baseConfig, {
-  // Add your own configuration here.
-  // See https://grafana.com/developers/plugin-tools/how-to-guides/extend-configurations#extend-the-playwright-config for further info.
+  // The scaffolded base config points testDir at ./tests, where the Python
+  // test_fake_device.py lives. Keep Playwright specs in their own dir so the two
+  // runners never collide. The `auth` project keeps its own testDir (plugin-e2e).
+  testDir: './tests/e2e',
 });
