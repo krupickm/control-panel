@@ -74,7 +74,18 @@ packaging and deployment into the Grafana container.
   adopts → state reflects). All `demo/reactor1/<point>/set` topics fit the pinned `demo/+/+/set`
   write filter. `make dev` uses `--force-recreate` so Grafana always re-reads provisioning and the
   demo dashboard appears on every bring-up (no manual `docker compose restart grafana` needed).
-- Repo: private remote `krupickm/control-panel`. Phases 1–3 committed on `main`; Phase 4 + 4.5
-  implemented, **not yet committed**.
-- **Next: Phase 5** — `replaceVariables` on label/writeTopic/payloads/range, and the
-  `setMigrationHandler` v1 no-op (`migrations.ts`).
+- **Phase 5 (variables + migration stub): done** (2026-10-31) — `ControlPanel` resolves the
+  spec-sanctioned fields (`label`, `writeTopic`, `button.payload`, `switch.on/offValue`,
+  `range.min/max/step`, `dropdown.options[].{label,value}`) through `replaceVariables` in one
+  `useMemo` seam (default format, no `format` arg — `topicToPath` already percent-encodes);
+  `valueField`/`unit`/`writeDatasourceUid`/`staleAfterS` deliberately not substituted. Mode
+  components, `publish.ts`, `types.ts` unchanged — passing `resolved` down makes every mode use
+  substituted values. New `migrations.ts` (`migrateControlPanelOptions`, a v1 no-op typed
+  `PanelMigrationHandler<ControlOptions>`) wired in `module.ts` via `.setMigrationHandler`.
+  Gate green: jest 55/55, pytest 18/18, typecheck/eslint/ruff clean. **Deliberate deviation from
+  spec §5 "done when":** variable support is unit-proven with a mocked `replaceVariables`, not via
+  a live `$reactor` two-reactor demo dashboard (Martin script-generates dashboards, doesn't use
+  Grafana templating) — the live demo + `reactor2` points are not built. Recorded in spec §5.
+- Repo: private remote `krupickm/control-panel`. Phases 1–4.5 committed on `main`; Phase 5
+  implemented this session, **not yet committed**.
+- **Next: Phase 6** — Playwright e2e against the dev environment + CI green on every push.

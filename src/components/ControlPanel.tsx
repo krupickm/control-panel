@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { PanelProps } from '@grafana/data';
 import { ConfirmModal, Icon, IconName, Tooltip, useStyles2 } from '@grafana/ui';
 import { ControlOptions, Status } from '../types';
@@ -28,9 +28,24 @@ const modeComponents = {
   dropdown: DropdownControl,
 };
 
-export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, data }) => {
+export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, data, replaceVariables }) => {
   const styles = useStyles2(getStyles);
   const { value, status: readStatus, error } = useLatestValue(data, options);
+
+  // One seam: dashboard variables are resolved here so every mode and the write path see final strings.
+  // Default format (no format arg): topicToPath already percent-encodes, so formatting would double-encode.
+  const resolved = useMemo<ControlOptions>(() => {
+    const rv = (s: string) => replaceVariables(s);
+    return {
+      ...options,
+      label: rv(options.label),
+      writeTopic: rv(options.writeTopic),
+      button: { payload: rv(options.button.payload) },
+      switch: { onValue: rv(options.switch.onValue), offValue: rv(options.switch.offValue) },
+      range: { ...options.range, min: rv(options.range.min), max: rv(options.range.max), step: rv(options.range.step) },
+      dropdown: { options: options.dropdown.options.map((o) => ({ label: rv(o.label), value: rv(o.value) })) },
+    };
+  }, [options, replaceVariables]);
 
   const [inFlight, setInFlight] = useState(false);
   const [pending, setPending] = useState(false);
@@ -41,7 +56,7 @@ export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, da
   const [noChange, setNoChange] = useState(false);
 
   const hasQuery = (data.request?.targets?.length ?? 0) > 0;
-  const displayOnly = !options.writeTopic;
+  const displayOnly = !resolved.writeTopic;
 
   const doWrite = async (payload: string) => {
     setPostError(null);
@@ -49,7 +64,7 @@ export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, da
     setConfirmPayload(null);
     setInFlight(true);
     const sentAt = String(value);
-    const res = await publish(options.writeDatasourceUid, options.writeTopic, payload);
+    const res = await publish(resolved.writeDatasourceUid, resolved.writeTopic, payload);
     if (res.ok) {
       setPending(true);
       setPendingSince(Date.now());
@@ -139,7 +154,7 @@ export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, da
 
   return (
     <div className={styles.row}>
-      {options.mode !== 'button' && <span className={styles.label}>{options.label}</span>}
+      {options.mode !== 'button' && <span className={styles.label}>{resolved.label}</span>}
       {hasQuery &&
         (readStatus === 'waiting' ? (
           <span className={styles.waiting}>waiting for first value</span>
@@ -150,7 +165,7 @@ export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, da
           </span>
         ))}
       <div className={styles.control}>
-        {!displayOnly && <Mode options={options} value={value} disabled={disabled} onSend={onSend} />}
+        {!displayOnly && <Mode options={resolved} value={value} disabled={disabled} onSend={onSend} />}
       </div>
       <Tooltip content={message}>
         <span className={`${styles.icon} ${iconClass}`} data-testid={`status-${status}`}>
@@ -160,8 +175,8 @@ export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, da
       {confirmPayload != null && (
         <ConfirmModal
           isOpen
-          title={`Send ${confirmPayload} to ${options.label || 'Send'}?`}
-          body={<small>{options.writeTopic}</small>}
+          title={`Send ${confirmPayload} to ${resolved.label || 'Send'}?`}
+          body={<small>{resolved.writeTopic}</small>}
           confirmText="Send"
           onConfirm={() => doWrite(confirmPayload)}
           onDismiss={() => setConfirmPayload(null)}
