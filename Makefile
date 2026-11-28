@@ -3,8 +3,9 @@
 COMPOSE := docker compose
 E2E_COMPOSE := docker compose -f docker-compose.e2e.yaml
 SIBLING_DIST := ../mqtt-publish/dist
+MANIFEST := dashboards/storage.manifest.json
 
-.PHONY: help dev dev-down logs build watch test smoke e2e e2e-up e2e-down
+.PHONY: help dev dev-down logs build watch test smoke e2e e2e-up e2e-down dash-push dash-push-dry
 
 help:
 	@echo "make dev        - build panel + Grafana (:3000) + Mosquitto + fake device (needs ../mqtt-publish built)"
@@ -17,6 +18,8 @@ help:
 	@echo "make e2e-up     - build panel + bring up the lean e2e Grafana (:3000), wait for health"
 	@echo "make e2e        - run Playwright e2e against an already-up Grafana (needs e2e-up)"
 	@echo "make e2e-down   - tear the e2e stack down"
+	@echo "make dash-push-dry - generate the storage dashboard JSON from $(MANIFEST) and print it"
+	@echo "make dash-push     - push that dashboard to Grafana (GRAFANA_URL, GRAFANA_TOKEN)"
 
 build:
 	@[ -d node_modules ] || npm ci
@@ -67,3 +70,13 @@ e2e:
 
 e2e-down:
 	$(E2E_COMPOSE) down -v
+
+# Generate the storage dashboard from the repo manifest and print it (no network).
+dash-push-dry:
+	uv run python scripts/push_dashboard.py --manifest $(MANIFEST) --dry-run
+
+# Push the storage dashboard to a Grafana. Defaults target the local dev stack
+# (make dev up on :3000); override with GRAFANA_URL / GRAFANA_TOKEN for IPC.
+#   GRAFANA_URL=http://localhost:3000 GRAFANA_TOKEN=<service-account-token> make dash-push
+dash-push:
+	uv run python scripts/push_dashboard.py --manifest $(MANIFEST)

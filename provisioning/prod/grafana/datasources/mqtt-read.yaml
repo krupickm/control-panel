@@ -1,0 +1,26 @@
+# PRODUCTION provisioning — upstream MQTT data source (read path), uid `mqtt`.
+#
+# Distinct from the dev stack (provisioning/grafana/datasources/mqtt-read.yaml),
+# which is anonymous against an open broker. Production authenticates as the
+# least-privilege broker user `grafana-read` (subscribe to state topics only).
+#
+# Secrets are NOT in the repo: Grafana interpolates $ENV_VAR references in
+# provisioning files from the Grafana process environment. Supply these in the IPC
+# Grafana's environment (see provisioning/prod/README.md):
+#   MQTT_BROKER_URI       e.g. tls://broker.ipc.example:8883
+#   MQTT_READ_PASSWORD    password for the grafana-read broker user
+apiVersion: 1
+datasources:
+  - name: MQTT read
+    type: grafana-mqtt-datasource
+    uid: mqtt
+    access: proxy
+    jsonData:
+      uri: $MQTT_BROKER_URI
+      clientID: grafana-mqtt-read
+      username: grafana-read
+      tlsAuth: false
+      tlsAuthWithCACert: false
+      tlsSkipVerify: false
+    secureJsonData:
+      password: $MQTT_READ_PASSWORD

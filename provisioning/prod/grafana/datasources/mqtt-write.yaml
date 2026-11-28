@@ -1,0 +1,36 @@
+# PRODUCTION provisioning — MQTT Publish data source (write path), uid `mqtt-write`.
+#
+# Distinct from the dev stack (provisioning/grafana/datasources/mqtt-write.yaml),
+# which is anonymous against an open broker with the demo `demo/+/+/set` filter.
+# Production authenticates as the least-privilege broker user `grafana-write`
+# (publish to request topics only) and restricts `minRole` to Editor.
+#
+# Secrets are NOT in the repo: Grafana interpolates $ENV_VAR references from the
+# Grafana process environment (see provisioning/prod/README.md):
+#   MQTT_BROKER_URI        e.g. tls://broker.ipc.example:8883 (same broker as read)
+#   MQTT_WRITE_PASSWORD    password for the grafana-write broker user
+apiVersion: 1
+datasources:
+  - name: MQTT write
+    type: krupicka-mqttpublish-datasource
+    uid: mqtt-write
+    access: proxy
+    jsonData:
+      uri: $MQTT_BROKER_URI
+      clientID: grafana-mqtt-write
+      username: grafana-write
+      tlsAuth: false
+      tlsAuthWithCACert: false
+      tlsSkipVerify: false
+      # Publish settings (this plugin). topicFilters widens to arbitrary-depth
+      # `…/set` once the MQTT Publish data source relaxes its own filter; until
+      # then it is pinned to the deployment's request-topic shape.
+      qos: 1
+      retain: false
+      topicFilters: ["+/+/+/set"]
+      minRole: Editor
+      maxPayloadBytes: 4096
+      publishTimeoutMs: 5000
+      logPayload: false
+    secureJsonData:
+      password: $MQTT_WRITE_PASSWORD

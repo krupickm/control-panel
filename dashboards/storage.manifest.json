@@ -1,0 +1,43 @@
+{
+  "uid": "storage-control",
+  "title": "Storage Control",
+  "points": [
+    {
+      "title": "Tank level setpoint",
+      "topic": "storage/tank1/level",
+      "options": {
+        "mode": "slider",
+        "label": "Tank level",
+        "unit": "%",
+        "writeTopic": "storage/tank1/level/set",
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false }
+      }
+    },
+    {
+      "title": "Inlet valve",
+      "topic": "storage/tank1/valve",
+      "options": {
+        "mode": "switch",
+        "label": "Inlet valve",
+        "writeTopic": "storage/tank1/valve/set",
+        "switch": { "onValue": "OPEN", "offValue": "CLOSED" }
+      }
+    },
+    {
+      "title": "Pump speed",
+      "topic": "storage/tank1/pump",
+      "options": {
+        "mode": "dropdown",
+        "label": "Pump speed",
+        "writeTopic": "storage/tank1/pump/set",
+        "confirm": true,
+        "dropdown": {
+          "options": [
+            { "label": "Low", "value": "low" },
+            { "label": "High", "value": "high" }
+          ]
+        }
+      }
+    }
+  ]
+}

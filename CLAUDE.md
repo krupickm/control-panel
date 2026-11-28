@@ -101,7 +101,27 @@ packaging and deployment into the Grafana container.
   Actions" fixed. Gate green: jest 55/55, pytest 18/18, typecheck/eslint/ruff clean; `npm run e2e`
   3/3 against a live lean Grafana. **CI not yet verified green on a pushed commit** (first push will
   confirm the `actions/*@v7`/`@v8` + `astral-sh/setup-uv@v5` pins resolve on the runner).
-- Repo: private remote `krupickm/control-panel`. Phases 1–5 committed on `main`; Phase 6
-  implemented this session, **not yet committed**.
-- **Next: Phase 7** — packaging/deploy: signing (`npm run sign`, `GRAFANA_ACCESS_POLICY_TOKEN`),
-  `release.yml`, production provisioning, Harbor/k8s, `make dash-push`.
+- **Phase 7 (package + deploy): done** (2026-11-02) — target is the **IPC Grafana**, not CERIT
+  k8s; Phase 7 ships the **release artefact + provisioning templates only** (the physical drop into
+  IPC's plugins dir stays out-of-band). Plugin stays **unsigned**. New `release.yml` (`v*` tag →
+  Node 22, tag==`package.json` check, typecheck/lint/jest/build, zip + `.sha1`, `gh release create`).
+  Deliberately **not** `grafana/plugin-actions/build-plugin`: its mandatory catalog validator
+  hard-fails ("organization not found" — `krupicka` isn't a Grafana Cloud org), so it never uploads
+  the zip. Tag form is `vX.Y.Z` (plugin version `X.Y.Z`). **Production provisioning** under
+  `provisioning/prod/grafana/datasources/` (read `mqtt` as broker user `grafana-read`; write
+  `mqtt-write` as `grafana-write` + `minRole` Editor; secrets via `$ENV_VAR` interpolation, never in
+  the repo) + `provisioning/prod/README.md` (unsigned mount + allow-list + env + push steps) — the
+  production counterpart of the open/anonymous dev stack. **Dashboard pusher** `scripts/push_dashboard.py`
+  (stdlib only): reads a repo JSON manifest `dashboards/storage.manifest.json` (one entry per storage
+  point carrying that panel's options — Martin script-generates dashboards, no Grafana templating),
+  generates one `krupicka-control-panel` panel per point; `make dash-push` POSTs to
+  `/api/dashboards/db`, `make dash-push-dry` prints the JSON. Gate green: typecheck clean, jest 55/55,
+  eslint clean, pytest **23/23** (18 + 5 new pusher tests), ruff clean. **§7 "done when" proven live**
+  against the local dev stack: `make dev` up, Grafana 13.2.0 loaded the plugin (`type=panel`,
+  `signature=unsigned`), `make dash-push` → 200, dashboard served at `/d/storage-control`. Deferred to
+  Phase 8 (unchanged): converting existing mqtt-panel copies, unpinning/upgrading Grafana.
+- Repo: private remote `krupickm/control-panel`. Phases 1–7 committed on `main`; **v1.0.0 released**
+  (2026-11-29) — GitHub release carries `krupicka-control-panel-1.0.0.zip` + `.sha1`.
+- **Next: Phase 8** — convert existing mqtt-panel copies across dashboards (HTTP API, `make
+  dash-push-dry` conversion mode, JSONata manual-mapping flags), remove mqtt-panel, unpin/upgrade
+  Grafana.

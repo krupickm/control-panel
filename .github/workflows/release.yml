@@ -1,0 +1,62 @@
+# Builds and packages the krupicka-control-panel plugin on a version tag (v1.0.0 → zip 1.0.0).
+#
+# Deployment model is UNSIGNED (Phase 7 decision): loaded in the IPC Grafana via
+# GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=krupicka-control-panel, not the public catalog.
+#
+# Why not grafana/plugin-actions/build-plugin: its mandatory catalog validator hard-fails
+# ("organization not found" — `krupicka` is not a Grafana Cloud org), so it never uploads the zip.
+# These steps are the same build/package it does, minus the catalog checks. If the plugin is ever
+# published/signed, switch back to build-plugin with `policy_token`.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*' # e.g. v1.0.0
+
+permissions: read-all
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN_ID: krupicka-control-panel
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Check tag matches package.json version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          [ "v$VERSION" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != v$VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run build
+
+      - name: Package
+        run: |
+          ARCHIVE=$PLUGIN_ID-$VERSION.zip
+          mv dist $PLUGIN_ID
+          zip -r "$ARCHIVE" "$PLUGIN_ID"
+          sha1sum "$ARCHIVE" | cut -f1 -d' ' > "$ARCHIVE.sha1"
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk '/^## / {s++} s == 1 {print}' CHANGELOG.md > release_notes.md
+          gh release create "$GITHUB_REF_NAME" "$ARCHIVE" "$ARCHIVE.sha1" \
+            --title "$GITHUB_REF_NAME" --notes-file release_notes.md
