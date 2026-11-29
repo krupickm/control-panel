@@ -1,11 +1,12 @@
 # Builds and packages the krupicka-control-panel plugin on a version tag (v1.0.0 → zip 1.0.0).
 #
-# PRIVATE signature (from v1.0.1): needs secret GRAFANA_ACCESS_POLICY_TOKEN (krupicka org) and
-# repo variable GRAFANA_ROOT_URLS (comma-separated, must equal the target Grafana's root_url).
+# Deployment model is UNSIGNED (Phase 7 decision): loaded in the IPC Grafana via
+# GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=krupicka-control-panel, not the public catalog.
 #
 # Why not grafana/plugin-actions/build-plugin: its mandatory catalog validator hard-fails
-# (catalog checks irrelevant to a private plugin), so it never uploads the zip. These steps are
-# the same build/sign/package it does, minus the catalog validator.
+# ("organization not found" — `krupicka` is not a Grafana Cloud org), so it never uploads the zip.
+# These steps are the same build/package it does, minus the catalog checks. If the plugin is ever
+# published/signed, switch back to build-plugin with `policy_token`.
 name: Release
 
 on:
@@ -43,17 +44,6 @@ jobs:
       - run: npm run lint
       - run: npm run test:ci
       - run: npm run build
-
-      # Private signature: valid only on Grafanas whose server.root_url is in GRAFANA_ROOT_URLS.
-      - name: Sign (private)
-        env:
-          GRAFANA_ACCESS_POLICY_TOKEN: ${{ secrets.GRAFANA_ACCESS_POLICY_TOKEN }}
-          GRAFANA_ROOT_URLS: ${{ vars.GRAFANA_ROOT_URLS }}
-        run: |
-          [ -n "$GRAFANA_ACCESS_POLICY_TOKEN" ] || { echo "secret GRAFANA_ACCESS_POLICY_TOKEN not set"; exit 1; }
-          [ -n "$GRAFANA_ROOT_URLS" ] || { echo "variable GRAFANA_ROOT_URLS not set"; exit 1; }
-          npm run sign -- --rootUrls "$GRAFANA_ROOT_URLS"
-          test -f dist/MANIFEST.txt
 
       - name: Package
         run: |

@@ -107,7 +107,10 @@ packaging and deployment into the Grafana container.
   Node 22, tag==`package.json` check, typecheck/lint/jest/build, zip + `.sha1`, `gh release create`).
   Deliberately **not** `grafana/plugin-actions/build-plugin`: its mandatory catalog validator
   hard-fails ("organization not found" — `krupicka` isn't a Grafana Cloud org), so it never uploads
-  the zip. Tag form is `vX.Y.Z` (plugin version `X.Y.Z`). **Production provisioning** under
+  the zip. Tag form is `vX.Y.Z` (plugin version `X.Y.Z`). **Private signing considered and
+  rejected** (2026-11-29): the signature is bound to Grafana's exact `server.root_url`, and IPC is
+  reached by bare IP with no domain — a re-sign per URL change is less convenient than the unsigned
+  allow-list. Stay unsigned. **Production provisioning** under
   `provisioning/prod/grafana/datasources/` (read `mqtt` as broker user `grafana-read`; write
   `mqtt-write` as `grafana-write` + `minRole` Editor; secrets via `$ENV_VAR` interpolation, never in
   the repo) + `provisioning/prod/README.md` (unsigned mount + allow-list + env + push steps) — the
