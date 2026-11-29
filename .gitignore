@@ -30,3 +30,6 @@ yarn-error.log*
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+
+# downloaded release artefacts (gh release download vX.Y.Z -D release)
+/release/
