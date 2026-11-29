@@ -1,7 +1,7 @@
 # Production deployment — krupicka-control-panel
 
 Phase 7 target: the **IPC Grafana** instance (*not* CERIT k8s). The panel is a
-frontend-only, **unsigned** plugin. This directory holds the production
+frontend-only plugin with a **private signature** (from v1.0.1; v1.0.0 is unsigned). This directory holds the production
 **provisioning templates**; the physical drop of the built plugin into the IPC
 Grafana (manual / out-of-band — e.g. the release `.zip` asset unpacked into the
 plugins dir, or whatever IPC's config-management uses) is deliberately out of scope
@@ -11,22 +11,28 @@ for this repo.
 
 CI (`.github/workflows/ci.yml`) uploads `dist/` as the `plugin-dist` artefact on
 every push. A version tag (`v*`) additionally runs `.github/workflows/release.yml`,
-which builds and packages the plugin `.zip` via `grafana/plugin-actions/build-plugin`.
-Signing is left commented out — the deployment model is unsigned.
+which builds, **privately signs** and packages the plugin `.zip` + `.sha1` as a GitHub
+release. Signing needs two repo settings:
+
+- secret `GRAFANA_ACCESS_POLICY_TOKEN` — Grafana Cloud access policy token (`plugins:write`)
+  of the `krupicka` org;
+- variable `GRAFANA_ROOT_URLS` — comma-separated, must equal the target Grafana's
+  `server.root_url` **exactly** (e.g. `http://10.0.0.5:3000/`; Grafana's default when
+  unset is `http://localhost:3000/`). A changed root URL needs a re-signed release.
 
 ## 2. Load it in Grafana
 
-Mount the built plugin **read-only** under the plugins dir and allow the unsigned id:
+Unpack the release zip (it contains a `krupicka-control-panel/` folder) and mount it
+**read-only** under the plugins dir:
 
 ```
 # volume (read-only):
-#   <plugin>/dist  ->  /var/lib/grafana/plugins/krupicka-control-panel:ro
-# environment:
-GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=krupicka-control-panel
+#   krupicka-control-panel  ->  /var/lib/grafana/plugins/krupicka-control-panel:ro
 ```
 
-(If the IPC Grafana already allows other unsigned plugins, append this id to the
-existing comma-separated list — e.g. `krupicka-mqttpublish-datasource,krupicka-control-panel`.)
+Signed: **no** `GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS` entry needed (remove
+`krupicka-control-panel` from it if it was added for v1.0.0). Grafana logs
+`signature=private` on load; `invalid signature` means the root URL doesn't match.
 
 ## 3. Provision the data sources
 
