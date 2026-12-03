@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3 (2026-12-03)
+
+- Text mode: the button label is a panel option (`text.buttonLabel`, default "Send").
+
 ## 1.0.2 (2026-12-03)
 
 - Controls show their retained value ~1 s after page load or reload, instead of waiting for the device's next publish.
