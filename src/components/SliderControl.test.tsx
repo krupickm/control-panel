@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { SliderControl, clampToRange, parseRange } from './SliderControl';
 import { ControlOptions } from '../types';
 
@@ -24,5 +24,17 @@ describe('SliderControl', () => {
     const options = { range: { min: '0', max: '10', step: '1', numericText: false } } as ControlOptions;
     const { container } = render(<SliderControl options={options} value={5} disabled={false} onSend={jest.fn()} />);
     expect(container.firstChild).not.toBeNull();
+  });
+
+  it('sends the typed value on Enter, not only on blur', () => {
+    const options = { range: { min: '0', max: '10', step: '1', numericText: false } } as ControlOptions;
+    const onSend = jest.fn();
+    render(<SliderControl options={options} value={5} disabled={false} onSend={onSend} />);
+    const input = screen.getByRole('textbox') as HTMLInputElement;
+    input.focus();
+    fireEvent.change(input, { target: { value: '7' } });
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSend).toHaveBeenCalledWith('7');
   });
 });
