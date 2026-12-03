@@ -6,6 +6,7 @@ import { ControlOptions } from '../types';
 import { publish } from '../publish';
 
 jest.mock('../publish');
+jest.mock('../primeRetained');
 const identity = (s: string) => s;
 const sub = (s: string) => s.replace('$reactor', 'reactor2').replace('$p', 'RUN').replace('$max', '80');
 const shape = {
