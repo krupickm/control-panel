@@ -113,6 +113,7 @@ export interface ControlOptions {
   confirm: boolean;            // default true
   button: { payload: string };                      // variables allowed
   switch: { onValue: string; offValue: string };    // default 'true' / 'false'
+  text: { buttonLabel: string };                    // default 'Send'
   range: { min: string; max: string; step: string; numericText: boolean };
   dropdown: { options: { label: string; value: string }[] };  // hardcoded list; variables allowed
 }
@@ -130,7 +131,7 @@ export interface ControlOptions {
 | `button` | Label | `button.payload` | `writeTopic` set; if the panel has a query, its value is fresh |
 | `switch` | On if the value equals `onValue`, off if it equals `offValue`, otherwise unknown | The target state's value, `onValue` or `offValue`, never "flip whatever is shown" | Value fresh |
 | `slider` | Current value + unit, slider | Value on release, clamped to range, as a decimal string | Value fresh |
-| `text` | Current value + unit, input, Send | Typed text; with `numericText`, a number inside the range | Value fresh |
+| `text` | Current value + unit, input, button (`text.buttonLabel`, default Send) | Typed text; with `numericText`, a number inside the range | Value fresh |
 | `dropdown` | The label of the option whose `value` equals the read value; otherwise the raw value, marked unknown | The chosen option's `value` | Value fresh |
 
 The dropdown's options are a hardcoded list in the panel options for now. It always shows the read-back state, not the user's pick: choosing an option opens the confirmation, POSTs, and the display changes only when the read-back value matches.

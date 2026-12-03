@@ -10,6 +10,7 @@ export interface ControlOptions {
   confirm: boolean;
   button: { payload: string };
   switch: { onValue: string; offValue: string };
+  text: { buttonLabel: string };
   range: { min: string; max: string; step: string; numericText: boolean };
   dropdown: { options: Array<{ label: string; value: string }> };
 }

@@ -11,6 +11,7 @@ const identity = (s: string) => s;
 const sub = (s: string) => s.replace('$reactor', 'reactor2').replace('$p', 'RUN').replace('$max', '80');
 const shape = {
   button: { payload: '' },
+  text: { buttonLabel: 'Send' },
   switch: { onValue: 'true', offValue: 'false' },
   range: { min: '', max: '', step: '', numericText: false },
   dropdown: { options: [] },
