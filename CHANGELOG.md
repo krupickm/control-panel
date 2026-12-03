@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 (2026-12-03)
+
+- Controls show their retained value ~1 s after page load or reload, instead of waiting for the device's next publish.
+- Generated control dashboards set `preload: true`, so off-screen controls start reading on open, not on scroll.
+- Slider: pressing Enter in the number field sends the typed value (previously only on blur).
+
 ## 1.0.1 (2026-12-03)
 
 - Fix: writes failed with `crypto.randomUUID is not a function` when Grafana is served over plain HTTP (non-secure context).
