@@ -32,6 +32,18 @@ describe('publish', () => {
     expect(req.showErrorAlert).toBe(false);
   });
 
+  it('still sends a request id when crypto.randomUUID is missing (plain HTTP)', async () => {
+    const saved = crypto.randomUUID;
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      mockFetch.mockReturnValue(of({ status: 202 }));
+      expect(await publish('u', 't', 'x')).toEqual({ ok: true });
+      expect(mockFetch.mock.calls[0][0].headers['X-Request-Id']).toMatch(/^[0-9a-f]{32}$/);
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: saved, configurable: true });
+    }
+  });
+
   it('maps an HTTP error', async () => {
     mockFetch.mockReturnValue(
       throwError(() => ({ status: 400, data: { error: 'topic_not_allowed', message: 'nope' } }))
