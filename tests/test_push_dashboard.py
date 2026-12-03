@@ -62,6 +62,10 @@ def test_build_dashboard_pins_stream_interval():
     assert (panel["timeFrom"], panel["hideTimeOverride"], panel["interval"]) == ("1m", True, "1s")
 
 
+def test_build_dashboard_preloads_panels():
+    assert build_dashboard(_manifest(1))["preload"] is True
+
+
 def test_dry_run_emits_valid_json(capsys, monkeypatch):
     def boom(*a, **k):
         raise AssertionError("network call in dry-run")

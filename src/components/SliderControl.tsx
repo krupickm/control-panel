@@ -26,5 +26,15 @@ export const SliderControl: React.FC<ModeControlProps> = ({ options, value, disa
       onSend(String(clampToRange(released, min, max)));
     }
   };
-  return <Slider min={min} max={max} step={step} value={shown} included={false} onAfterChange={onRelease} />;
+  // Slider's number field commits only on blur; Enter blurs it so keyboard entry commits too.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+      e.target.blur();
+    }
+  };
+  return (
+    <div onKeyDown={onKeyDown}>
+      <Slider min={min} max={max} step={step} value={shown} included={false} onAfterChange={onRelease} />
+    </div>
+  );
 };

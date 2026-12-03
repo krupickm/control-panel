@@ -4,6 +4,7 @@ import { ConfirmModal, Icon, IconName, Tooltip, useStyles2 } from '@grafana/ui';
 import { ControlOptions, Status } from '../types';
 import { getStyles } from '../styles';
 import { useLatestValue } from '../useLatestValue';
+import { usePrimeRetained } from '../primeRetained';
 import { publish } from '../publish';
 import { ButtonControl } from './ButtonControl';
 import { SwitchControl } from './SwitchControl';
@@ -31,6 +32,7 @@ const modeComponents = {
 export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, data, replaceVariables }) => {
   const styles = useStyles2(getStyles);
   const { value, status: readStatus, error } = useLatestValue(data, options);
+  usePrimeRetained(data.request);
 
   // One seam: dashboard variables are resolved here so every mode and the write path see final strings.
   // Default format (no format arg): topicToPath already percent-encodes, so formatting would double-encode.

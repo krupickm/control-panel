@@ -81,3 +81,7 @@ range and a 1s floor (`make dash-push` adds these; add them in any other generat
 ```json
 "timeFrom": "1m", "hideTimeOverride": true, "interval": "1s"
 ```
+
+A dashboard of controls also sets `"preload": true` (`make dash-push` does): otherwise
+Grafana queries a panel only once it is scrolled into view, so off-screen controls start
+subscribing late. Leave it off on dashboards of Postgres plots, where lazy loading helps.

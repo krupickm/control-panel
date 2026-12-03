@@ -36,6 +36,8 @@ def build_dashboard(manifest: dict) -> dict:
         "title": manifest["title"],
         "schemaVersion": 39,
         "refresh": "5s",
+        # Grafana lazy-loads off-screen panels; controls must subscribe on open, not on scroll.
+        "preload": True,
         "time": {"from": "now-5m", "to": "now"},
         "panels": panels,
     }
