@@ -22,7 +22,7 @@ export async function publish(
           method: 'POST',
           url: `/api/datasources/uid/${uid}/resources/publish/${topicToPath(topic)}`,
           data: payload,
-          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Request-Id': crypto.randomUUID() },
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Request-Id': requestId() },
           showErrorAlert: false,
         })
         .pipe(timeout(timeoutMs))
@@ -31,6 +31,14 @@ export async function publish(
   } catch (err) {
     return failure(err, timeoutMs);
   }
+}
+
+// crypto.randomUUID exists only in secure contexts; IPC Grafana is plain HTTP by IP.
+function requestId(): string {
+  return (
+    crypto.randomUUID?.() ??
+    [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  );
 }
 
 function failure(raw: unknown, timeoutMs: number): PublishResult {

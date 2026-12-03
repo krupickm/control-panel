@@ -69,3 +69,15 @@ GRAFANA_TOKEN=<service-account-token> \
 
 Edit `dashboards/storage.manifest.json` to describe the real storage points (one
 entry per point, carrying that panel's options).
+
+### Control panels on a dashboard with a wide time range
+
+The MQTT read data source streams one frame per *query interval*, and Grafana derives
+that interval from the panel's time range. On a 48h dashboard it is `2m0s`, so a control
+gets its first value up to two minutes late, already older than `staleAfterS` — it sits
+in Waiting/Stale and refuses to write. Every control panel therefore needs its own short
+range and a 1s floor (`make dash-push` adds these; add them in any other generator):
+
+```json
+"timeFrom": "1m", "hideTimeOverride": true, "interval": "1s"
+```

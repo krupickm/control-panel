@@ -56,6 +56,12 @@ def test_build_dashboard_defaults_write_datasource():
     assert panel["options"]["writeDatasourceUid"] == "mqtt-write"
 
 
+def test_build_dashboard_pins_stream_interval():
+    # Without this the MQTT stream interval follows the dashboard range (48h -> 2m flushes).
+    panel = build_dashboard(_manifest(1))["panels"][0]
+    assert (panel["timeFrom"], panel["hideTimeOverride"], panel["interval"]) == ("1m", True, "1s")
+
+
 def test_dry_run_emits_valid_json(capsys, monkeypatch):
     def boom(*a, **k):
         raise AssertionError("network call in dry-run")

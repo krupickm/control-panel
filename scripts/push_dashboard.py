@@ -23,6 +23,12 @@ def build_dashboard(manifest: dict) -> dict:
                 "datasource": dict(READ_DS),
                 "targets": [{"refId": "A", "datasource": dict(READ_DS), "topic": point["topic"]}],
                 "options": options,
+                # The MQTT data source flushes one frame per query interval, derived from the time
+                # range: a wide dashboard range (48h -> 2m) leaves the control Waiting/Stale.
+                # Pin a short panel range + 1s floor so the stream is ~1s on any dashboard range.
+                "timeFrom": "1m",
+                "hideTimeOverride": True,
+                "interval": "1s",
             }
         )
     return {
