@@ -67,6 +67,13 @@ export const plugin = new PanelPlugin<ControlOptions>(ControlPanel)
         showIf: (o) => o.mode === 'switch',
       })
       .addTextInput({
+        path: 'text.buttonLabel',
+        name: 'Button label',
+        defaultValue: 'Send',
+        category: ['Text'],
+        showIf: (o) => o.mode === 'text',
+      })
+      .addTextInput({
         path: 'range.min',
         name: 'Min',
         defaultValue: '',

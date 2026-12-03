@@ -30,6 +30,12 @@ describe('TextControl', () => {
     expect(onSend).toHaveBeenCalledWith('new');
   });
 
+  it('uses the configured button label', () => {
+    const o = { ...options, text: { buttonLabel: 'Set' } } as ControlOptions;
+    render(<TextControl options={o} value="" disabled={false} onSend={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Set' })).toBeInTheDocument();
+  });
+
   it('blocks invalid numeric text and shows a hint', () => {
     const onSend = jest.fn();
     const o = { range: { ...options.range, numericText: true } } as ControlOptions;

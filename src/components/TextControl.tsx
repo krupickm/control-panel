@@ -42,7 +42,7 @@ export const TextControl: React.FC<ModeControlProps> = ({ options, value, disabl
         onKeyDown={(e) => e.key === 'Enter' && send()}
       />
       <Button disabled={disabled} onClick={send}>
-        Send
+        {options.text?.buttonLabel || 'Send'}
       </Button>
       {invalid && (
         <span role="alert">
