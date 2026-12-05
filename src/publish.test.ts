@@ -44,6 +44,14 @@ describe('publish', () => {
     }
   });
 
+  it('appends qos and retain only when set', async () => {
+    mockFetch.mockReturnValue(of({ status: 202 }));
+    await publish('u', 'a/b', 'x', { qos: '0', retain: 'false' });
+    expect(mockFetch.mock.calls[0][0].url).toBe('/api/datasources/uid/u/resources/publish/a/b?qos=0&retain=false');
+    await publish('u', 'a/b', 'x', { qos: '', retain: undefined });
+    expect(mockFetch.mock.calls[1][0].url).toBe('/api/datasources/uid/u/resources/publish/a/b');
+  });
+
   it('maps an HTTP error', async () => {
     mockFetch.mockReturnValue(
       throwError(() => ({ status: 400, data: { error: 'topic_not_allowed', message: 'nope' } }))

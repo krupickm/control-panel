@@ -45,6 +45,34 @@ export const plugin = new PanelPlugin<ControlOptions>(ControlPanel)
         category: ['Write'],
       })
       .addBooleanSwitch({ path: 'confirm', name: 'Confirm before write', defaultValue: true, category: ['Write'] })
+      .addRadio({
+        path: 'qos',
+        name: 'QoS',
+        defaultValue: '',
+        category: ['Write'],
+        settings: {
+          options: [
+            { value: '', label: 'Default' },
+            { value: '0', label: '0' },
+            { value: '1', label: '1' },
+            { value: '2', label: '2' },
+          ],
+        },
+      })
+      .addRadio({
+        path: 'retain',
+        name: 'Retain',
+        description: 'Actions (one-shot commands) should not be retained',
+        defaultValue: '',
+        category: ['Write'],
+        settings: {
+          options: [
+            { value: '', label: 'Default' },
+            { value: 'true', label: 'Yes' },
+            { value: 'false', label: 'No' },
+          ],
+        },
+      })
       .addTextInput({
         path: 'button.payload',
         name: 'Payload',

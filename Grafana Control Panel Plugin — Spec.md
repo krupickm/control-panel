@@ -111,6 +111,8 @@ export interface ControlOptions {
   writeDatasourceUid: string;  // default 'mqtt-write'
   writeTopic: string;          // '' = display only; variables allowed
   confirm: boolean;            // default true
+  qos: '' | '0' | '1' | '2';   // '' = write data source default; sent as ?qos=
+  retain: '' | 'true' | 'false'; // '' = write data source default; sent as ?retain=
   button: { payload: string };                      // variables allowed
   switch: { onValue: string; offValue: string };    // default 'true' / 'false'
   text: { buttonLabel: string };                    // default 'Send'
@@ -150,7 +152,10 @@ The dropdown's options are a hardcoded list in the panel options for now. It alw
 1. The user acts. With `confirm` on, a dialog states the label, the payload and the topic.
 2. POST through `getBackendSrv().fetch` to the publish endpoint of `writeDatasourceUid`, with `Content-Type: text/plain; charset=utf-8`, an `X-Request-Id` UUID and `showErrorAlert: false`. Client timeout 10 s.
 3. While the request is in flight the control is disabled.
-4. `202`: show "pending" until the read value changes. If it has not changed after `staleAfterS`, show "no change observed". This is a hint, not an error.
+4. `202`: show "pending" until the write is confirmed, else after `staleAfterS` show Error ("failed") with the actual value. Confirmation (aru `mqtt-contract.md`):
+   - **Ack target** — a panel query whose `topic` equals `writeTopic` (an action, e.g. a button): confirmed by an empty message on that topic newer than the last one seen at click time (server timestamps, so no clock skew). That query's frames are not the read value and it does not count as a read query. Non-empty messages there (our own publish) are ignored.
+   - **Otherwise, with a read query** (state commands, any mode): confirmed when the read value equals the sent payload — as strings, or numerically (`80.0` confirms `80`).
+   - **No query at all** (pure command button): the `202` is final, no pending.
 5. Any error: show the `error` code and message from the response inline. The plugin never retries a POST on its own. A failed POST does not by itself lock the control — the user may act again (a manual retry, still fresh); only Waiting, Stale, a query Error, or an in-flight request disable it. "Error (query or POST) is non-writable" refers to the query-error read state, not a past POST failure held open.
 
 ## Unified look
@@ -166,7 +171,7 @@ The options editor has no colour, size, font or style options at all, so the loo
 | Live | Last value newer than `staleAfterS` |
 | Stale | Last value older than that; writing disabled |
 | Waiting | No value since the panel opened |
-| Pending | POST accepted, waiting for the value to change |
+| Pending | POST accepted, waiting for confirmation (sent value read back, or empty ack) |
 | Error | Last query or POST failed; hover shows the error code |
 | Display only | No `writeTopic` |
 
@@ -248,7 +253,7 @@ Eight phases. The read path needs only the upstream data source; the write path 
 ## Frozen conventions (Phase 1 — 2026-10-30)
 
 - [x] **Topic tree layout.** Arbitrary depth; the panel is agnostic. IPC deployment convention: `{site}/{device}/{point}[/…]` for state and the same path plus a trailing `/set` for requests. Enforcement (if any) is in the data sources / broker, not the panel. The MQTT Publish data source's write filter will be relaxed from `+/+/+/set` to arbitrary-depth `…/set` (tracked in that project).
-- [x] **State topics are retained.** Devices publish state with the retain flag, so a panel opened between heartbeats shows the last value instead of Waiting. This is a device/deployment convention; the panel neither sets nor requires it, it only benefits. Command topics are never retained — the write data source keeps `retain: false`.
+- [x] **State topics are retained.** Devices publish state with the retain flag, so a panel opened between heartbeats shows the last value instead of Waiting. This is a device/deployment convention; the panel neither sets nor requires it, it only benefits. The write data source's `retain`/QoS are defaults; a panel overrides them per message with `retain`/`qos` (actions should set retain *No*, state commands may set *Yes*).
 - [x] **Retained value is re-primed on mount** (2026-12-03). The upstream MQTT data source (1.3.8) shares one server-side stream per (interval, topic) among all viewers and sends a joining viewer nothing, so after a reload a control waited for the next heartbeat (5–8 s measured on the dev stack). On mount the panel issues one extra query to the MQTT data source (`src/primeRetained.ts`) under a random sub-second interval: a fresh stream makes the data source re-SUBSCRIBE, the broker re-sends the retained value into every stream on the topic, and the control is Live in ~1 s. The prime ends on first data, after 5 s, or on unmount; other data sources are left alone. Generated control dashboards also set `preload: true` so off-screen controls do not wait for scroll.
 - [x] **Broker.** `eclipse-mosquitto:2.0`, as in the MQTT Publish dev stack. Its browser-facing websocket listener, used only by the old AngularJS mqtt-panel, is closed after migration — the new read path uses Grafana Live (server-side), not a browser socket.
 - [x] **Grafana versions.** Current stack: old 8/9 (Angular-pinned). `plugin.json` sets `grafanaDependency: ">=11.5.0"` so the plugin is usable by others on any supported Grafana (upstream MQTT also needs 11+). IPC's own target is 13.2.0. Build/test must confirm every `@grafana/ui` component used exists at the floor; if one raises the floor, raise `grafanaDependency` to match and note why. **Raised to `>=11.5.0` in Phase 4** because the `dropdown` mode uses `@grafana/ui` `Combobox`, introduced in Grafana 11.5.0 ([migration guide](https://grafana.com/developers/plugin-tools/migration-guides/update-from-grafana-versions/migrate-11_6_x-to-12_0_x)). Standing rule: when the plugin needs a component that is only available from a later release, raise the floor to match.
