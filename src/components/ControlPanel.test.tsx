@@ -136,7 +136,7 @@ describe('ControlPanel write path', () => {
   it('publishes directly without confirm', async () => {
     render(ui(baseOptions, frameData(1)));
     await click();
-    expect(publishMock).toHaveBeenCalledWith('uid1', 'dev/cmd', 'ON');
+    expect(publishMock).toHaveBeenCalledWith('uid1', 'dev/cmd', 'ON', expect.anything());
   });
 
   it('asks for confirmation first with confirm', async () => {
@@ -148,28 +148,106 @@ describe('ControlPanel write path', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     });
-    expect(publishMock).toHaveBeenCalledWith('uid1', 'dev/cmd', 'ON');
+    expect(publishMock).toHaveBeenCalledWith('uid1', 'dev/cmd', 'ON', expect.anything());
   });
 
-  it('goes pending, then reports no change after staleAfterS', async () => {
-    const data = frameData(1);
-    render(ui(baseOptions, data));
+  it('passes qos and retain through to publish', async () => {
+    render(ui({ ...baseOptions, qos: '0', retain: 'false' }, frameData(1)));
+    await click();
+    expect(publishMock).toHaveBeenCalledWith('uid1', 'dev/cmd', 'ON', { qos: '0', retain: 'false' });
+  });
+
+  it('goes pending, then fails after staleAfterS without confirmation', async () => {
+    render(ui(baseOptions, frameData(1)));
     await click();
     expect(screen.getByTestId('status-pending')).toBeInTheDocument();
     act(() => {
       jest.advanceTimersByTime(5000);
     });
     expect(screen.queryByTestId('status-pending')).toBeNull();
+    expect(screen.getByTestId('status-error')).toBeInTheDocument();
+  });
+
+  it('clears pending only when the value equals the sent payload', async () => {
+    const opts = { ...baseOptions, button: { payload: '2' } };
+    const { rerender } = render(ui(opts, frameData(1)));
+    await click();
+    rerender(ui(opts, frameData(3)));
+    expect(screen.getByTestId('status-pending')).toBeInTheDocument();
+    rerender(ui(opts, frameData(2)));
+    expect(screen.queryByTestId('status-pending')).toBeNull();
     expect(screen.getByTestId('status-live')).toBeInTheDocument();
   });
 
-  it('clears pending when the value changes', async () => {
-    const { rerender } = render(ui(baseOptions, frameData(1)));
+  it('confirms numerically (device echoes 80.0 for 80)', async () => {
+    const opts = { ...baseOptions, button: { payload: '80.0' } };
+    const { rerender } = render(ui(opts, frameData(1)));
     await click();
-    expect(screen.getByTestId('status-pending')).toBeInTheDocument();
-    rerender(ui(baseOptions, frameData(2)));
-    expect(screen.queryByTestId('status-pending')).toBeNull();
+    rerender(ui(opts, frameData(80)));
     expect(screen.getByTestId('status-live')).toBeInTheDocument();
+  });
+
+  it('does not go pending for a pure command button', async () => {
+    const data = { series: [], state: LoadingState.Done, request: { targets: [] } } as unknown as PanelData;
+    render(ui(baseOptions, data));
+    await click();
+    expect(publishMock).toHaveBeenCalled();
+    expect(screen.queryByTestId('status-pending')).toBeNull();
+  });
+
+  describe('with an ack target on the write topic', () => {
+    const t0 = 1000;
+    const ackData = (rows: Array<[number, string]>) =>
+      ({
+        ...frameData(7),
+        series: [
+          frameData(7).series[0],
+          toDataFrame({
+            refId: 'B',
+            fields: [
+              { name: 'Time', type: FieldType.time, values: rows.map((r) => r[0]) },
+              { name: 'Value', type: FieldType.string, values: rows.map((r) => r[1]) },
+            ],
+          }),
+        ],
+        request: { targets: [{ refId: 'A' }, { refId: 'B', topic: 'dev/cmd' }] },
+      }) as unknown as PanelData;
+
+    it('reads the value from the other query, not the ack frame', () => {
+      render(ui(baseOptions, ackData([[t0, '']])));
+      expect(screen.getByText('7')).toBeInTheDocument();
+    });
+
+    it('clears pending on an empty message after the click', async () => {
+      const { rerender } = render(ui(baseOptions, ackData([[t0, '']])));
+      await click();
+      rerender(ui(baseOptions, ackData([[t0, ''], [t0 + 1, 'ON']])));
+      expect(screen.getByTestId('status-pending')).toBeInTheDocument();
+      rerender(ui(baseOptions, ackData([[t0, ''], [t0 + 1, 'ON'], [t0 + 2, '']])));
+      expect(screen.queryByTestId('status-pending')).toBeNull();
+      expect(screen.getByTestId('status-live')).toBeInTheDocument();
+    });
+
+    it('fails without an acknowledgement', async () => {
+      const { rerender } = render(ui(baseOptions, ackData([[t0, '']])));
+      await click();
+      rerender(ui(baseOptions, ackData([[t0, ''], [t0 + 1, 'ON']])));
+      act(() => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(screen.getByTestId('status-error')).toBeInTheDocument();
+    });
+
+    it('is an enabled command button when the ack target is its only query', () => {
+      const data = {
+        series: [],
+        state: LoadingState.Done,
+        request: { targets: [{ refId: 'B', topic: 'dev/cmd' }] },
+      } as unknown as PanelData;
+      render(ui(baseOptions, data));
+      expect(button()).toBeEnabled();
+      expect(screen.getByTestId('status-display-only')).toBeInTheDocument();
+    });
   });
 
   it('shows the code and message when publish fails', async () => {
@@ -220,7 +298,7 @@ describe('ControlPanel variable substitution', () => {
   it('substitutes writeTopic and button payload before publish', async () => {
     r({ button: { payload: '$p' } });
     await send(screen.getByRole('button', { name: 'Heater' }));
-    expect(publishMock).toHaveBeenCalledWith('uid1', 'demo/reactor2/x/set', 'RUN');
+    expect(publishMock).toHaveBeenCalledWith('uid1', 'demo/reactor2/x/set', 'RUN', expect.anything());
   });
 
   it('substitutes the label and leaves plain strings unchanged', () => {
@@ -233,7 +311,7 @@ describe('ControlPanel variable substitution', () => {
     r({ mode: 'switch', label: 'Pump', switch: { onValue: '$p', offValue: 'OFF' } });
     expect(screen.getByRole('switch')).toBeChecked();
     await send(screen.getByRole('switch'));
-    expect(publishMock).toHaveBeenCalledWith('uid1', 'demo/reactor2/x/set', 'OFF');
+    expect(publishMock).toHaveBeenCalledWith('uid1', 'demo/reactor2/x/set', 'OFF', expect.anything());
   });
 
   it('slider range max is substituted before parsing', () => {

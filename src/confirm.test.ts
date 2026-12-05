@@ -1,0 +1,42 @@
+import { FieldType, toDataFrame } from '@grafana/data';
+import { ackMark, ackedSince, sameValue } from './confirm';
+
+const ackFrame = (rows: Array<[number, string | null]>) =>
+  toDataFrame({
+    refId: 'B',
+    fields: [
+      { name: 'Time', type: FieldType.time, values: rows.map((r) => r[0]) },
+      { name: 'Value', type: FieldType.string, values: rows.map((r) => r[1]) },
+    ],
+  });
+
+describe('sameValue', () => {
+  it.each([
+    ['ON', 'ON', true],
+    [80, '80.0', true],
+    ['80.0', '80', true],
+    [1, '2', false],
+    ['ON', 'OFF', false],
+    ['', '0', false],
+    [' ', '0', false],
+    [undefined, '', false],
+  ])('%p vs %p → %p', (v, p, want) => {
+    expect(sameValue(v, p as string)).toBe(want);
+  });
+});
+
+describe('ack detection', () => {
+  it('marks -Infinity without rows and the newest time otherwise', () => {
+    expect(ackMark(undefined)).toBe(-Infinity);
+    expect(ackMark(ackFrame([]))).toBe(-Infinity);
+    expect(ackMark(ackFrame([[10, ''], [20, 'tare']]))).toBe(20);
+  });
+
+  it('acks only on an empty row newer than the mark', () => {
+    expect(ackedSince(ackFrame([[10, '']]), 10)).toBe(false);
+    expect(ackedSince(ackFrame([[10, ''], [11, 'tare']]), 10)).toBe(false);
+    expect(ackedSince(ackFrame([[10, ''], [11, 'tare'], [12, '']]), 10)).toBe(true);
+    expect(ackedSince(ackFrame([[11, null]]), -Infinity)).toBe(true);
+    expect(ackedSince(undefined, -Infinity)).toBe(false);
+  });
+});

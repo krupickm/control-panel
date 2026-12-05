@@ -125,6 +125,9 @@ packaging and deployment into the Grafana container.
   Phase 8 (unchanged): converting existing mqtt-panel copies, unpinning/upgrading Grafana.
 - Repo: private remote `krupickm/control-panel`. Phases 1–7 committed on `main`; **v1.0.0 released**
   (2026-11-29) — GitHub release carries `krupicka-control-panel-1.0.0.zip` + `.sha1`.
+- **Post-1.0.3: per-panel QoS/retain + aru ack semantics (unreleased)** — `qos`/`retain` options sent
+  as `?qos=`/`?retain=` to the MQTT Publish resource API; pending now resolves on the sent value read back
+  (or an empty message on an ack query = a query on `writeTopic`), else Error after `staleAfterS`.
 - **Next: Phase 8** — convert existing mqtt-panel copies across dashboards (HTTP API, `make
   dash-push-dry` conversion mode, JSONata manual-mapping flags), remove mqtt-panel, unpin/upgrade
   Grafana.

@@ -8,6 +8,8 @@ export interface ControlOptions {
   writeDatasourceUid: string;
   writeTopic: string;
   confirm: boolean;
+  qos: '' | '0' | '1' | '2'; // '' = data source default
+  retain: '' | 'true' | 'false'; // '' = data source default
   button: { payload: string };
   switch: { onValue: string; offValue: string };
   text: { buttonLabel: string };

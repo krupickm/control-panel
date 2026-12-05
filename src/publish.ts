@@ -12,15 +12,23 @@ export async function publish(
   uid: string,
   topic: string,
   payload: string,
-  opts?: { timeoutMs?: number }
+  opts?: { timeoutMs?: number; qos?: string; retain?: string }
 ): Promise<PublishResult> {
   const timeoutMs = opts?.timeoutMs ?? 10000;
+  const params = new URLSearchParams();
+  if (opts?.qos) {
+    params.append('qos', opts.qos);
+  }
+  if (opts?.retain) {
+    params.append('retain', opts.retain);
+  }
+  const query = params.toString();
   try {
     const res = await lastValueFrom(
       getBackendSrv()
         .fetch({
           method: 'POST',
-          url: `/api/datasources/uid/${uid}/resources/publish/${topicToPath(topic)}`,
+          url: `/api/datasources/uid/${uid}/resources/publish/${topicToPath(topic)}${query ? '?' + query : ''}`,
           data: payload,
           headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Request-Id': requestId() },
           showErrorAlert: false,
