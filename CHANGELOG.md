@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-05)
+
+- Per-panel QoS and retain (Write options; Default = the write data source's setting). Needs a
+  MQTT Publish data source that accepts `?qos=`/`?retain=`.
+- Write confirmation follows the aru MQTT contract: pending until the read value equals the sent
+  value, or — with a query on the write topic — until an empty acknowledgement arrives there;
+  otherwise Error after `staleAfterS`, showing the actual value. Replaces "no change observed".
+- A command button without any query no longer goes pending after a successful send.
+
 ## 1.0.3 (2026-12-03)
 
 - Text mode: the button label is a panel option (`text.buttonLabel`, default "Send").
