@@ -29,13 +29,50 @@ describe('ack detection', () => {
   it('marks -Infinity without rows and the newest time otherwise', () => {
     expect(ackMark(undefined)).toBe(-Infinity);
     expect(ackMark(ackFrame([]))).toBe(-Infinity);
-    expect(ackMark(ackFrame([[10, ''], [20, 'tare']]))).toBe(20);
+    expect(
+      ackMark(
+        ackFrame([
+          [10, ''],
+          [20, 'tare'],
+        ])
+      )
+    ).toBe(20);
+  });
+
+  it('ignores blanked rows', () => {
+    const blank = ackFrame([
+      [10, ''],
+      [0, null],
+      [0, null],
+    ]);
+    blank.fields[0].values = [10, undefined, undefined];
+    expect(ackMark(blank)).toBe(10);
+    expect(ackedSince(blank, 10)).toBe(false);
+    blank.fields[0].values = [undefined];
+    expect(ackMark(blank)).toBe(-Infinity);
   });
 
   it('acks only on an empty row newer than the mark', () => {
     expect(ackedSince(ackFrame([[10, '']]), 10)).toBe(false);
-    expect(ackedSince(ackFrame([[10, ''], [11, 'tare']]), 10)).toBe(false);
-    expect(ackedSince(ackFrame([[10, ''], [11, 'tare'], [12, '']]), 10)).toBe(true);
+    expect(
+      ackedSince(
+        ackFrame([
+          [10, ''],
+          [11, 'tare'],
+        ]),
+        10
+      )
+    ).toBe(false);
+    expect(
+      ackedSince(
+        ackFrame([
+          [10, ''],
+          [11, 'tare'],
+          [12, ''],
+        ]),
+        10
+      )
+    ).toBe(true);
     expect(ackedSince(ackFrame([[11, null]]), -Infinity)).toBe(true);
     expect(ackedSince(undefined, -Infinity)).toBe(false);
   });
