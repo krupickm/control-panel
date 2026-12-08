@@ -128,6 +128,9 @@ packaging and deployment into the Grafana container.
 - **1.1.0 (2026-12-05): per-panel QoS/retain + aru ack semantics** — `qos`/`retain` options sent
   as `?qos=`/`?retain=` to the MQTT Publish resource API; pending now resolves on the sent value read back
   (or an empty message on an ack query = a query on `writeTopic`), else Error after `staleAfterS`.
+- **1.1.1 (2026-12-08): refresh fix** — a dashboard refresh blanks the stream's rows (time+value
+  `undefined`) until the next publish; `latestValue` skips blank rows, `useLatestValue` holds the last
+  reading per query (key = targets + valueField), `ackMark`/`ackedSince` ignore blank rows.
 - **Next: Phase 8** — convert existing mqtt-panel copies across dashboards (HTTP API, `make
   dash-push-dry` conversion mode, JSONata manual-mapping flags), remove mqtt-panel, unpin/upgrade
   Grafana.

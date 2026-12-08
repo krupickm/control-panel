@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (2026-12-08)
+
+- Fix: with a dashboard refresh shorter than the device's publish interval, controls showed
+  `undefined` (Grafana blanks the stream's rows on every refresh). The panel now keeps the last
+  value until new data arrives; it still goes Stale after `staleAfterS`.
+- Fix: a write right after a refresh could miss its acknowledgement on the write topic.
+
 ## 1.1.0 (2026-12-05)
 
 - Per-panel QoS and retain (Write options; Default = the write data source's setting). Needs a
