@@ -15,8 +15,8 @@ const timeOf = (frame?: DataFrame) => frame?.fields.find((f) => f.type === Field
 
 /** Time of the newest row on the ack topic (server clock), or -Infinity if none. */
 export function ackMark(frame?: DataFrame): number {
-  const t = timeOf(frame);
-  return t && t.values.length > 0 ? Number(t.values[t.values.length - 1]) : -Infinity;
+  const times = (timeOf(frame)?.values ?? []).filter((x) => x != null).map(Number);
+  return times.length > 0 ? Math.max(...times) : -Infinity;
 }
 
 /** True once an empty message arrived on the ack topic after `mark`. Upstream frames a zero-length payload as "" (null on a field-type mismatch). */
@@ -26,5 +26,7 @@ export function ackedSince(frame: DataFrame | undefined, mark: number): boolean 
   if (!t) {
     return false;
   }
-  return t.values.some((time, i) => Number(time) > mark && (v?.values[i] == null || v.values[i] === ''));
+  return t.values.some(
+    (time, i) => time != null && Number(time) > mark && (v?.values[i] == null || v.values[i] === '')
+  );
 }
