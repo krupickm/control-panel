@@ -1,0 +1,83 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    # Wait 5 days before updating to help circumvent supply chain attacks
+    cooldown:
+      default-days: 5
+      # Exclude plugin-e2e to prevent false positives with canary e2e tests
+      exclude:
+        - '@grafana/plugin-e2e'
+    open-pull-requests-limit: 5
+    # Majors break the Grafana toolchain's peer deps; take them by hand with
+    # `npx @grafana/create-plugin@latest update` (see CONTRIBUTING.md).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    groups:
+      unit-test:
+        patterns:
+          - '@testing-library/*'
+          - 'jest*'
+          - '@types/jest'
+      eslint:
+        patterns:
+          - '@grafana/eslint-config'
+          - 'eslint*'
+          - '@typescript-eslint/*'
+          - '@stylistic/*'
+      grafana:
+        patterns:
+          - '@grafana/*'
+        dependency-type: 'production'
+        update-types:
+          - 'minor'
+          - 'patch'
+      react:
+        patterns:
+          - 'react'
+          - 'react-dom'
+          - '@types/react'
+          - '@types/react-dom'
+        update-types:
+          - 'minor'
+          - 'patch'
+      # Catch-all so stray dev-deps (glob, @types/node, webpack-cli, …) arrive
+      # as ONE batched PR instead of one apiece. Must stay last: a dependency
+      # joins the first group it matches.
+      dev-dependencies:
+        dependency-type: 'development'
+        patterns:
+          - '*'
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    commit-message:
+      prefix: 'chore(ci)'
+    open-pull-requests-limit: 5
+    # One PR for all action bumps, not one per action.
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  # Python dev helpers only (fake device, dashboard pusher); they run in CI, never ship.
+  - package-ecosystem: 'uv'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    open-pull-requests-limit: 5
+    groups:
+      python:
+        patterns:
+          - '*'

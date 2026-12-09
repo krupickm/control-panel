@@ -5,9 +5,10 @@ E2E_COMPOSE := docker compose -f docker-compose.e2e.yaml
 SIBLING_DIST := ../mqtt-publish/dist
 MANIFEST := dashboards/storage.manifest.json
 
-.PHONY: help dev dev-down logs build watch test smoke e2e e2e-up e2e-down dash-push dash-push-dry
+.PHONY: help hooks dev dev-down logs build watch test smoke e2e e2e-up e2e-down dash-push dash-push-dry
 
 help:
+	@echo "make hooks      - enable the git hooks in .githooks (lint on commit, make test on push)"
 	@echo "make dev        - build panel + Grafana (:3000) + Mosquitto + fake device (needs ../mqtt-publish built)"
 	@echo "make build      - build the panel plugin to ./dist"
 	@echo "make watch      - rebuild the panel on change (run alongside 'make dev')"
@@ -20,6 +21,9 @@ help:
 	@echo "make e2e-down   - tear the e2e stack down"
 	@echo "make dash-push-dry - generate the storage dashboard JSON from $(MANIFEST) and print it"
 	@echo "make dash-push     - push that dashboard to Grafana (GRAFANA_URL, GRAFANA_TOKEN)"
+
+hooks:
+	git config core.hooksPath .githooks
 
 build:
 	@[ -d node_modules ] || npm ci
