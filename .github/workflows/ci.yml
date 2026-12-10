@@ -47,7 +47,7 @@ jobs:
 
       # Python dev-helper gate (matches `make test`): fake device + its tests.
       - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Python tests
