@@ -47,7 +47,7 @@ jobs:
 
       # Python dev-helper gate (matches `make test`): fake device + its tests.
       - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - name: Python tests
@@ -114,3 +114,15 @@ jobs:
       - name: Stop Grafana
         if: ${{ always() }}
         run: docker compose -f docker-compose.e2e.yaml down -v
+
+  # The one required check: stable name no matter which jobs are added or renamed.
+  ci-passed:
+    name: CI passed
+    needs: [unit, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fail if any needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
