@@ -1,5 +1,9 @@
 # krupicka-control-panel
 
+[![CI](https://github.com/krupickm/control-panel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/krupickm/control-panel/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/krupickm/control-panel)](https://github.com/krupickm/control-panel/releases/latest)
+[![License](https://img.shields.io/github/license/krupickm/control-panel)](LICENSE)
+
 A generic Grafana **panel plugin** that turns a single MQTT value into one interactive control —
 button, switch, slider, text, or dropdown.
 
@@ -15,12 +19,13 @@ See **`Grafana Control Panel Plugin — Spec.md`** for the full specification.
 
 ## Status
 
-Early development. Phase 1 (conventions frozen). Not yet scaffolded — the plugin code lands in
-Phase 3 via `@grafana/create-plugin`.
+Stable, in production use. Releases (unsigned plugin zip + `.sha1`) are on the
+[releases page](https://github.com/krupickm/control-panel/releases); changes in
+[CHANGELOG.md](CHANGELOG.md). Production provisioning: `provisioning/prod/README.md`.
 
 ## Requirements
 
-- Grafana `>= 11.0.0` (target 13.2.0)
+- Grafana `>= 11.5.0` (target 13.2.0)
 - Grafana's MQTT data source (for reads) and `krupicka-mqttpublish-datasource` (for writes)
 
 ## Development environment
@@ -53,3 +58,12 @@ Docker Compose stack: Grafana 13.2 + open Mosquitto + the upstream MQTT data sou
 
 Open http://localhost:3000 -> Dev folder -> the verify dashboard. Its stat panel shows
 `demo/reactor1/temp` updating live.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as described in
+[SECURITY.md](SECURITY.md).
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
