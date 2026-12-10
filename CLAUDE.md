@@ -131,6 +131,11 @@ packaging and deployment into the Grafana container.
 - **1.1.1 (2026-12-08): refresh fix** — a dashboard refresh blanks the stream's rows (time+value
   `undefined`) until the next publish; `latestValue` skips blank rows, `useLatestValue` holds the last
   reading per query (key = targets + valueField), `ackMark`/`ackedSince` ignore blank rows.
+- **Repo hardening (2026-12-10)** — public-facing: SECURITY/CONTRIBUTING/CoC, issue forms, PR
+  template; Dependabot (npm minor/patch, Actions, uv) auto-merges on green CI. `main` is protected
+  by ruleset (PR + linear history + squash-only, required check `CI passed`), so **releases go via
+  PR**: bump `package.json` + CHANGELOG in a PR, squash-merge, then tag `vX.Y.Z` on `main`.
+  `@grafana/*` deps at 13.3.2 while IPC runs 13.2.0: use only APIs that exist in 13.2.
 - **Next: Phase 8** — convert existing mqtt-panel copies across dashboards (HTTP API, `make
   dash-push-dry` conversion mode, JSONata manual-mapping flags), remove mqtt-panel, unpin/upgrade
   Grafana.
