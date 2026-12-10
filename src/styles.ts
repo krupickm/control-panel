@@ -2,6 +2,8 @@ import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 
 // The single place the look is defined; every mode shares it.
+// Sizes via pxToRem, not the typography variants: Grafana 13.3 deprecated bodySmall/h4/body,
+// and their replacements (sm/md/base) don't exist before 13.3 (IPC runs 13.2).
 export const getStyles = (theme: GrafanaTheme2) => ({
   row: css({
     display: 'flex',
@@ -17,11 +19,11 @@ export const getStyles = (theme: GrafanaTheme2) => ({
   }),
   label: css({
     color: theme.colors.text.secondary,
-    fontSize: theme.typography.bodySmall.fontSize,
+    fontSize: theme.typography.pxToRem(12),
   }),
   value: css({
     color: theme.colors.text.primary,
-    fontSize: theme.typography.h4.fontSize,
+    fontSize: theme.typography.pxToRem(18),
     fontWeight: theme.typography.fontWeightMedium,
   }),
   waiting: css({
@@ -31,7 +33,7 @@ export const getStyles = (theme: GrafanaTheme2) => ({
   unit: css({
     marginLeft: theme.spacing(0.5),
     color: theme.colors.text.secondary,
-    fontSize: theme.typography.body.fontSize,
+    fontSize: theme.typography.pxToRem(theme.typography.fontSize),
   }),
   control: css({
     flex: 1,
