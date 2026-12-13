@@ -221,9 +221,26 @@ describe('ControlPanel write path', () => {
     it('clears pending on an empty message after the click', async () => {
       const { rerender } = render(ui(baseOptions, ackData([[t0, '']])));
       await click();
-      rerender(ui(baseOptions, ackData([[t0, ''], [t0 + 1, 'ON']])));
+      rerender(
+        ui(
+          baseOptions,
+          ackData([
+            [t0, ''],
+            [t0 + 1, 'ON'],
+          ])
+        )
+      );
       expect(screen.getByTestId('status-pending')).toBeInTheDocument();
-      rerender(ui(baseOptions, ackData([[t0, ''], [t0 + 1, 'ON'], [t0 + 2, '']])));
+      rerender(
+        ui(
+          baseOptions,
+          ackData([
+            [t0, ''],
+            [t0 + 1, 'ON'],
+            [t0 + 2, ''],
+          ])
+        )
+      );
       expect(screen.queryByTestId('status-pending')).toBeNull();
       expect(screen.getByTestId('status-live')).toBeInTheDocument();
     });
@@ -231,7 +248,15 @@ describe('ControlPanel write path', () => {
     it('fails without an acknowledgement', async () => {
       const { rerender } = render(ui(baseOptions, ackData([[t0, '']])));
       await click();
-      rerender(ui(baseOptions, ackData([[t0, ''], [t0 + 1, 'ON']])));
+      rerender(
+        ui(
+          baseOptions,
+          ackData([
+            [t0, ''],
+            [t0 + 1, 'ON'],
+          ])
+        )
+      );
       act(() => {
         jest.advanceTimersByTime(5000);
       });
@@ -247,6 +272,101 @@ describe('ControlPanel write path', () => {
       render(ui(baseOptions, data));
       expect(button()).toBeEnabled();
       expect(screen.getByTestId('status-display-only')).toBeInTheDocument();
+    });
+  });
+
+  // Frames as grafana-mqtt-datasource 1.3.8 streams them through Grafana Live: only the first frame has a refId;
+  // later ones carry just meta.channel. Captured live: rows ['reset', ''] 11 ms apart in one tick frame.
+  describe('with an aru action on upstream stream frames', () => {
+    const topic = 'dev/x/reset/set';
+    const channel = `ds/mqtt/1s/${btoa(topic).replace(/=+$/, '')}/mqtt/abc/default`;
+    const aru = { ...baseOptions, writeTopic: topic, button: { payload: 'reset' } } as ControlOptions;
+    const tick = (rows: Array<[number, unknown]>, type = FieldType.string) =>
+      ({
+        series: [
+          toDataFrame({
+            meta: { channel },
+            fields: rows.length
+              ? [
+                  { name: 'Time', type: FieldType.time, values: rows.map((r) => r[0]) },
+                  { name: 'Value', type, values: rows.map((r) => r[1]) },
+                ]
+              : [{ name: 'Time', type: FieldType.time, values: [] }], // a tick with no messages
+          }),
+        ],
+        state: LoadingState.Streaming,
+        request: { targets: [{ refId: 'A', topic }] },
+      }) as unknown as PanelData;
+    const first = {
+      ...tick([]),
+      series: [toDataFrame({ refId: 'A', fields: [] })],
+    } as unknown as PanelData;
+    const t = 1797199338937;
+
+    it.each([
+      [
+        'string payload, ack in the same tick',
+        [
+          tick([
+            [t, 'reset'],
+            [t + 11, ''],
+          ]),
+        ],
+      ],
+      [
+        'bool payload, ack as a type-mismatch null',
+        [
+          tick(
+            [
+              [t, true],
+              [t + 6, null],
+            ],
+            FieldType.boolean
+          ),
+        ],
+      ],
+      ['ack in the next tick, empty ticks between', [tick([[t, 'reset']]), tick([]), tick([[t + 900, '']])]],
+    ])('confirms: %s', async (_name, after) => {
+      const { rerender } = render(ui(aru, first));
+      rerender(ui(aru, tick([])));
+      await click();
+      expect(screen.getByTestId('status-pending')).toBeInTheDocument();
+      for (const d of after) {
+        rerender(ui(aru, d));
+      }
+      expect(screen.queryByTestId('status-pending')).toBeNull();
+      expect(screen.queryByTestId('status-error')).toBeNull();
+    });
+
+    it('confirms when the ack tick arrives before publish() resolves', async () => {
+      let resolve: (r: { ok: true }) => void = () => {};
+      publishMock.mockReturnValue(new Promise((r) => (resolve = r)));
+      const { rerender } = render(ui(aru, tick([])));
+      act(() => {
+        fireEvent.click(button());
+      });
+      rerender(
+        ui(
+          aru,
+          tick([
+            [t, 'reset'],
+            [t + 6, ''],
+          ])
+        )
+      );
+      await act(async () => resolve({ ok: true }));
+      expect(screen.queryByTestId('status-pending')).toBeNull();
+      expect(screen.queryByTestId('status-error')).toBeNull();
+    });
+
+    it('fails without an ack after staleAfterS', async () => {
+      const { rerender } = render(ui(aru, tick([])));
+      await click();
+      rerender(ui(aru, tick([[t, 'reset']])));
+      act(() => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(screen.getByTestId('status-error')).toBeInTheDocument();
     });
   });
 

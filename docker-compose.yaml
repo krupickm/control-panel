@@ -50,5 +50,13 @@ services:
          {"state":"demo/reactor1/setpoint","initial":"50"},
          {"state":"demo/reactor1/mode","initial":"IDLE"},
          {"state":"demo/reactor1/ping","initial":"none"}]
+      # aru-style actions: a command on the topic is acked by a zero-length retained message there.
+      # "tare" frames upstream as a bool, so its empty ack becomes a null value (type mismatch).
+      ACTIONS: >-
+        [{"topic":"demo/reactor1/reset/set","payload":"reset"},
+         {"topic":"demo/reactor1/tare/set","payload":"tare"}]
+      ACK_DELAY_S: ${ACK_DELAY_S:-0.01}
+      # 1 = act but never ack (device error); the panel must time out.
+      ACTION_FAIL: ${ACTION_FAIL:-}
     depends_on:
       - mosquitto

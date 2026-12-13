@@ -23,6 +23,20 @@ Stable, in production use. Releases (unsigned plugin zip + `.sha1`) are on the
 [releases page](https://github.com/krupickm/control-panel/releases); changes in
 [CHANGELOG.md](CHANGELOG.md). Production provisioning: `provisioning/prod/README.md`.
 
+## The green "streaming" dot
+
+The green dot in the panel header is Grafana's own indicator, not part of this plugin. It appears on any
+panel whose query is a live stream: here, the MQTT read query delivered through Grafana Live. Panels
+with no query (e.g. a pure command button) don't show it.
+
+- **Hover:** shows *Streaming* / *Stop streaming*.
+- **Click:** cancels this panel's stream subscription in this browser tab only (broker and other
+  viewers are unaffected). The value freezes, the status turns **Stale** after `staleAfterS` and the
+  control stops accepting writes; a write still waiting for its read-back turns into an **Error**.
+- **To resume:** refresh the dashboard, change the time range, or reload the page.
+
+In normal use, leave it alone: a stopped stream looks like a dead device.
+
 ## Requirements
 
 - Grafana `>= 11.5.0` (target 13.2.0)

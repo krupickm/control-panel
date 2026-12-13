@@ -5,7 +5,7 @@ E2E_COMPOSE := docker compose -f docker-compose.e2e.yaml
 SIBLING_DIST := ../mqtt-publish/dist
 MANIFEST := dashboards/storage.manifest.json
 
-.PHONY: help hooks dev dev-down logs build watch test smoke e2e e2e-up e2e-down dash-push dash-push-dry
+.PHONY: help hooks dev dev-down logs build watch test smoke e2e e2e-up e2e-down dash-push dash-push-dry e2e-live
 
 help:
 	@echo "make hooks      - enable the git hooks in .githooks (lint on commit, make test on push)"
@@ -18,6 +18,7 @@ help:
 	@echo "make test       - frontend unit tests + lint, then Python tests + ruff"
 	@echo "make e2e-up     - build panel + bring up the lean e2e Grafana (:3000), wait for health"
 	@echo "make e2e        - run Playwright e2e against an already-up Grafana (needs e2e-up)"
+	@echo "make e2e-live   - run the aru action-ack e2e against the running make dev stack"
 	@echo "make e2e-down   - tear the e2e stack down"
 	@echo "make dash-push-dry - generate the storage dashboard JSON from $(MANIFEST) and print it"
 	@echo "make dash-push     - push that dashboard to Grafana (GRAFANA_URL, GRAFANA_TOKEN)"
@@ -71,6 +72,10 @@ e2e-up:
 
 e2e:
 	npm run e2e
+
+# The aru action ack against the real stack (needs `make dev` up); not in CI.
+e2e-live:
+	E2E_LIVE=1 npx playwright test action.live
 
 e2e-down:
 	$(E2E_COMPOSE) down -v

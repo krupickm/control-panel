@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { PanelProps } from '@grafana/data';
+import { DataFrame, PanelProps } from '@grafana/data';
 import { ConfirmModal, Icon, IconName, Tooltip, useStyles2 } from '@grafana/ui';
 import { ControlOptions, Status } from '../types';
 import { getStyles } from '../styles';
 import { useLatestValue } from '../useLatestValue';
 import { usePrimeRetained } from '../primeRetained';
 import { publish } from '../publish';
-import { ackMark, ackedSince, sameValue } from '../confirm';
+import { ackMark, ackedSince, isTopicFrame, sameValue } from '../confirm';
 import { ButtonControl } from './ButtonControl';
 import { SwitchControl } from './SwitchControl';
 import { SliderControl } from './SliderControl';
@@ -54,8 +54,9 @@ export const ControlPanel: React.FC<PanelProps<ControlOptions>> = ({ options, da
   const ackRefId = resolved.writeTopic
     ? targets.find((t: any) => t.topic != null && replaceVariables(t.topic) === resolved.writeTopic)?.refId
     : undefined;
-  const ackFrame = data.series.filter((f) => ackRefId != null && f.refId === ackRefId).pop();
-  const readData = ackRefId != null ? { ...data, series: data.series.filter((f) => f.refId !== ackRefId) } : data;
+  const isAck = (f: DataFrame) => ackRefId != null && isTopicFrame(f, ackRefId, resolved.writeTopic);
+  const ackFrame = data.series.filter(isAck).pop();
+  const readData = ackRefId != null ? { ...data, series: data.series.filter((f) => !isAck(f)) } : data;
   const { value, status: readStatus, error } = useLatestValue(readData, options);
 
   const [inFlight, setInFlight] = useState(false);
