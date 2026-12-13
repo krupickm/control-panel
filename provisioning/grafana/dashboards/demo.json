@@ -4,6 +4,7 @@
   "schemaVersion": 39,
   "version": 1,
   "refresh": "",
+  "preload": true,
   "time": { "from": "now-5m", "to": "now" },
   "panels": [
     {
@@ -13,7 +14,7 @@
       "gridPos": { "x": 0, "y": 0, "w": 24, "h": 3 },
       "options": {
         "mode": "markdown",
-        "content": "## krupicka-control-panel — live demo\nEach panel below is one `krupicka-control-panel` control, reading a `demo/reactor1/*` state topic on the **MQTT read** data source and writing `.../set` through **MQTT write**. Acting on a control publishes; the fake device adopts the value and heartbeats it back, so the control goes **Pending → Live**. The five modes and their options are exercised across the panels (slider range/unit, switch on/off values, dropdown list, numeric text, a confirm dialog, and a pure command button with no query)."
+        "content": "## krupicka-control-panel — live demo\nEach panel below is one `krupicka-control-panel` control, reading a `demo/reactor1/*` state topic on the **MQTT read** data source and writing `.../set` through **MQTT write**. Acting on a control publishes; the fake device adopts the value and heartbeats it back, so the control goes **Pending → Live**. The five modes and their options are exercised across the panels (slider range/unit, switch on/off values, dropdown list, numeric text, a confirm dialog, a pure command button with no query, and two aru actions confirmed by an empty retained ack on the write topic)."
       }
     },
 
@@ -168,6 +169,66 @@
         "writeTopic": "demo/reactor1/ping/set",
         "confirm": false,
         "button": { "payload": "PING" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [] }
+      }
+    },
+
+    {
+      "id": 8,
+      "type": "krupicka-control-panel",
+      "title": "Button (aru action, ack on the write topic) — reset counter",
+      "gridPos": { "x": 0, "y": 18, "w": 12, "h": 5 },
+      "timeFrom": "1m",
+      "hideTimeOverride": true,
+      "interval": "1s",
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/reset/set" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "button",
+        "label": "Reset counter",
+        "valueField": "",
+        "unit": "",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/reset/set",
+        "retain": "false",
+        "confirm": false,
+        "button": { "payload": "reset" },
+        "switch": { "onValue": "true", "offValue": "false" },
+        "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
+        "dropdown": { "options": [] }
+      }
+    },
+
+    {
+      "id": 9,
+      "type": "krupicka-control-panel",
+      "title": "Button (aru action, ack on the write topic) — tare scale (frames as bool)",
+      "gridPos": { "x": 12, "y": 18, "w": 12, "h": 5 },
+      "timeFrom": "1m",
+      "hideTimeOverride": true,
+      "interval": "1s",
+      "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" },
+      "targets": [
+        { "refId": "A", "datasource": { "type": "grafana-mqtt-datasource", "uid": "mqtt" }, "topic": "demo/reactor1/tare/set" }
+      ],
+      "options": {
+        "schemaVersion": 1,
+        "mode": "button",
+        "label": "Tare scale",
+        "valueField": "",
+        "unit": "",
+        "staleAfterS": 30,
+        "writeDatasourceUid": "mqtt-write",
+        "writeTopic": "demo/reactor1/tare/set",
+        "retain": "false",
+        "confirm": false,
+        "button": { "payload": "tare" },
         "switch": { "onValue": "true", "offValue": "false" },
         "range": { "min": "0", "max": "100", "step": "1", "numericText": false },
         "dropdown": { "options": [] }

@@ -1,5 +1,5 @@
 import { FieldType, toDataFrame } from '@grafana/data';
-import { ackMark, ackedSince, sameValue } from './confirm';
+import { ackMark, ackedSince, isTopicFrame, sameValue } from './confirm';
 
 const ackFrame = (rows: Array<[number, string | null]>) =>
   toDataFrame({
@@ -75,5 +75,18 @@ describe('ack detection', () => {
     ).toBe(true);
     expect(ackedSince(ackFrame([[11, null]]), -Infinity)).toBe(true);
     expect(ackedSince(undefined, -Infinity)).toBe(false);
+  });
+});
+
+describe('isTopicFrame', () => {
+  const channel = 'ds/mqtt/1s/ZGVtby9yZWFjdG9yMS9yZXNldC9zZXQ/mqtt/6371d86b01044c8c/default'; // captured live
+  it('matches by refId when the frame has one', () => {
+    expect(isTopicFrame(toDataFrame({ refId: 'A', fields: [] }), 'A', 'x')).toBe(true);
+    expect(isTopicFrame(toDataFrame({ refId: 'B', meta: { channel }, fields: [] }), 'A', 'x')).toBe(false);
+  });
+  it('falls back to the base64url topic in the Live channel', () => {
+    expect(isTopicFrame(toDataFrame({ meta: { channel }, fields: [] }), 'A', 'demo/reactor1/reset/set')).toBe(true);
+    expect(isTopicFrame(toDataFrame({ meta: { channel }, fields: [] }), 'A', 'demo/reactor1/tare/set')).toBe(false);
+    expect(isTopicFrame(toDataFrame({ fields: [] }), 'A', 'x')).toBe(false);
   });
 });

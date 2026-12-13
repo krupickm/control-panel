@@ -1,7 +1,10 @@
 import pytest
 from fake_device import (
+    Action,
     Point,
+    action_reply,
     format_state,
+    parse_actions,
     parse_points,
     parse_set_payload,
     state_topic_for_set,
@@ -57,3 +60,33 @@ def test_parse_points_falls_back_to_single_point(env):
 def test_parse_points_rejects_malformed(env):
     with pytest.raises(ValueError):
         parse_points(env, **FALLBACK)
+
+
+def test_parse_actions():
+    env = '[{"topic": "demo/r/reset/set", "payload": "reset"}]'
+    assert parse_actions(env) == [Action("demo/r/reset/set", "reset")]
+    assert parse_actions(None) == parse_actions("") == []
+
+
+@pytest.mark.parametrize(
+    "env", ["{not json", '{"topic": "x"}', '[{"topic": "x"}]', '[{"payload": "y"}]']
+)
+def test_parse_actions_rejects_malformed(env):
+    with pytest.raises(ValueError):
+        parse_actions(env)
+
+
+@pytest.mark.parametrize(
+    ("payload", "retained", "fail", "expected"),
+    [
+        (b"", False, False, "ignore"),  # 1. own ack echo
+        (b"", True, False, "ignore"),
+        (b"reset", True, False, "clear"),  # 2. stale retained command
+        (b"bogus", True, False, "clear"),
+        (b"bogus", False, False, "ignore"),  # 3. unknown payload, no ack
+        (b"reset", False, False, "ack"),  # 4. act + ack
+        (b"reset", False, True, "ignore"),  # device error: no ack
+    ],
+)
+def test_action_reply_follows_aru_rules(payload, retained, fail, expected):
+    assert action_reply(payload, retained, "reset", fail) == expected

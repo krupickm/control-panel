@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.2 (2026-12-13)
+
+- Fix: an action button with a query on its write topic (aru ack) never confirmed and showed
+  "No acknowledgement within N s". The MQTT data source sets `refId` only on the first stream
+  frame, so the panel never found the ack frame; it now also matches frames by the topic in their
+  Live channel.
+- Dev stack: the fake device answers aru-style actions (`ACTIONS`, `ACK_DELAY_S`, `ACTION_FAIL`);
+  the demo dashboard has a reset (string) and a tare (bool) action button.
+
 ## 1.1.1 (2026-12-08)
 
 - Fix: with a dashboard refresh shorter than the device's publish interval, controls showed

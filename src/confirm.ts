@@ -11,6 +11,20 @@ export function sameValue(value: unknown, payload: string): boolean {
   return Number.isFinite(a) && a === num(payload);
 }
 
+/** Stream frames after the first lose refId; then the Live channel `ds/<uid>/<interval>/<base64url topic>/…` names the topic. */
+export function isTopicFrame(frame: DataFrame, refId: string, topic: string): boolean {
+  if (frame.refId != null) {
+    return frame.refId === refId;
+  }
+  const seg = frame.meta?.channel?.split('/')[3];
+  try {
+    const bin = atob(seg!.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))) === topic;
+  } catch {
+    return false;
+  }
+}
+
 const timeOf = (frame?: DataFrame) => frame?.fields.find((f) => f.type === FieldType.time);
 
 /** Time of the newest row on the ack topic (server clock), or -Infinity if none. */
